@@ -535,7 +535,7 @@ function ad(j, prompt, m) {
   }
   if (m || j.session_title) return '';
   const k = yonetici(cwd, j.session_id, true) ? 'T0' : konu(prompt);
-  const title = k ? '--- ' + proje(cwd) + ' ' + k : '';
+  const title = !k ? '' : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
   write(f, { at: Date.now(), title });
   return title;
 }
