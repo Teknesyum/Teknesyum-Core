@@ -5,8 +5,8 @@ const { main, configRoot, settings, stateFile, slot, t, banner, say, sayBlock, c
 const lib = require('../scripts/kutuphane.js');
 const ag = require('../scripts/agency.js');
 
-const PREFIX = /^\s*(\?\?|\+\+|pp|aa|ff|cc|hh|mc|uc|ss)(?=\s|$)/i;
-const SUFFIX = /(^|\s)(\?\?|\+\+|pp|aa|ff|cc|hh|mc|uc|ss)\s*$/i;
+const PREFIX = /^\s*(\?\?|\+\+|pp|aa|ff|cc|hh|mc|uc|ss|dv)(?=\s|$)/i;
+const SUFFIX = /(^|\s)(\?\?|\+\+|pp|aa|ff|cc|hh|mc|uc|ss|dv)\s*$/i;
 const WORD_MARK = /^mc$/;
 const SCOPE = /^\s*(\d+\s*(sayfa|g[uü]n|hafta)\s*)?$/i;
 
@@ -540,6 +540,20 @@ function ad(j, prompt, m) {
   return title;
 }
 
+const HAZIR = '--- Devir Almaya Hazır';
+
+function hazir(j) {
+  const cwd = j.cwd || process.cwd();
+  const f = path.join(cwd, 'DEVIR-HAZIR.md');
+  const body = '# Devir Almaya Hazır\n\n- Oturum: ' + String(j.session_id || '?') + '\n- Klasör: ' + cwd + '\n- Devir yolu: notu bu klasöre DEVIR.md olarak koy, sonra SendMessage ile bu oturuma haber ver.\n\n## Notta Beklenen Başlıklar\n\nProje yolu · Bitenler · İlk bitmemiş adım · Kararlar · Tuzaklar · Arka plan işleri\n';
+  try { fs.writeFileSync(f, body, 'utf8'); } catch { return ''; }
+  return t('mod.dv').replace('%F', f);
+}
+
+function devirAl(cwd) {
+  return fs.existsSync(path.join(cwd, 'DEVIR.md')) && fs.existsSync(path.join(cwd, 'DEVIR-HAZIR.md')) ? t('mod.devirAl') : '';
+}
+
 function arastirma(j, prompt) {
   if (settings().arastirma === false || !j.transcript_path || prompt.trim().length < 12) return '';
   const cwd = j.cwd || process.cwd();
@@ -570,7 +584,7 @@ function handle(j) {
   let text = '';
   let ret = '';
   const koken = kaynak(prompt);
-  const yeni = m ? '' : arastirma(j, prompt);
+  const yeni = m ? '' : arastirma(j, prompt) || devirAl(j.cwd || process.cwd());
   const said = lastSaid(j);
   const hit = RET.test(said);
   if (m && m.key === 'cc') {
@@ -581,6 +595,7 @@ function handle(j) {
     shown.push(banner(zincir ? 'banner.retZincir' : 'banner.ret'));
   }
   if (m && m.key === 'ss') text = busy(j) ? t('mod.now') : '';
+  else if (m && m.key === 'dv') text = hazir(j);
   else if (m) {
     const { rest, key } = m;
     text = key === 'cc' ? temiz(rest) : key === 'hh' ? help(j.session_id) : key === 'mc' ? memory(rest) : key === 'pp' ? privateShelf() : key === 'ff' ? fable(rest) : key === 'aa' ? agency(rest) : key === 'uc' ? uiCheck(rest, j.cwd || process.cwd()) : library(rest);
@@ -591,7 +606,7 @@ function handle(j) {
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
   const all = [para, ret, koken, yeni, openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
-  const title = ad(j, prompt, m);
+  const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
   if (all) out.additionalContext = all;
@@ -601,4 +616,4 @@ function handle(j) {
 
 if (require.main === module) main(handle, { log: 'mod.js' });
 
-module.exports = { arastirma, issues, proje, konu, ad, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
+module.exports = { hazir, devirAl, HAZIR, arastirma, issues, proje, konu, ad, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };

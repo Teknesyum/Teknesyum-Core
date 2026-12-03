@@ -291,6 +291,12 @@ function handle(j) {
       const jf = String((j.tool_input || {}).file_path || '');
       if (/[\\/]\.claude[\\/]jobs(-[0-9a-zA-Z_-]{8})?\.md$/i.test(jf)) {
         try { const b = require('../scripts/statusline.js').bant(path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf))), j.session_id); if (b) say(st.session, BANNER + b); } catch {}
+        if (!st.cubukDendi) {
+          st.cubukDendi = true;
+          const not = t('jobs.cubuk');
+          if (!out) out = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: not } });
+          else { try { const o = JSON.parse(out); o.hookSpecificOutput.additionalContext = [o.hookSpecificOutput.additionalContext, not].filter(Boolean).join('\n'); out = JSON.stringify(o); } catch {} }
+        }
       }
     } else if (SHELLS.test(j.tool_name)) {
       out = onShell(j, st);

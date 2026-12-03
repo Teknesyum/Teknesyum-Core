@@ -325,3 +325,9 @@ Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitm
 - [x] D. yordam.md: uzun arka plan işinde sayacı betik yazar, en çok %5 adımla.
 - [x] E. yordam.md: pencere açan toplu simülasyon gizli masaüstünde, kalıcı süreçte, IDLE önceliğinde (YONTEM logu).
 - [x] F. `mod.js`: yeni projenin ilk isteminde bir kez "önce araştırma var mı düşün, şiddetle öner; sahip reddederse riski tek tümceyle söyle" satırı. Bedel yalnız yeni projenin ilk isteminde.
+
+## AA. Üç Log: İlerleme Hatırlatması, !Tmp İstisnası, Devir Protokolü (2026-12-03)
+
+- [x] A. `count.js`: oturumda `jobs.md` ilk yazıldığında tek satır: çubuk bu dosyadan çizilir, yanıta yüzde ya da çubuk yazılmaz. `dur.js`: yanıttaki "İlerleme: %55" gibi elle yüzde de bir kez geri gönderilir. `progress.js` var olan satırları korur (test).
+- [x] B. `defter.js` `sahip()`: `.claude/t0` yalnız klasör adı `!Tmp` iken okunur; başka projede defter herkese açık.
+- [x] C. Devir protokolü: `dv` işareti oturumu `--- Devir Almaya Hazır` adına alır ve `DEVIR-HAZIR.md` yazar; klasörde `DEVIR.md` belirince tek satır "notu oku, adını işin adına çevir, hazır dosyasını trash'e". `oturum-adlari.md` ayrılmış adı taşır.

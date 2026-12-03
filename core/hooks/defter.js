@@ -18,6 +18,7 @@ const SHORT = 40;
 const FRESH = 6 * 60 * 60 * 1000;
 
 const OWNER = path.join('.claude', 't0');
+const TMP = '!Tmp';
 
 function off() {
   return settings().jobs === false;
@@ -28,6 +29,7 @@ function bare(id) {
 }
 
 function sahip(cwd, session) {
+  if (path.basename(path.resolve(cwd || '.')) !== TMP) return true;
   let text;
   try { text = fs.readFileSync(path.join(cwd, OWNER), 'utf8'); } catch { return true; }
   const ids = lines(text).map((l) => bare(l.replace(/#.*/, ''))).filter((l) => l.length >= 8);

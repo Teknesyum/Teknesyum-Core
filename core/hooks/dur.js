@@ -96,10 +96,11 @@ const YIL = /(?:^|[^\d])(?:1\d{3}|20\d{2})(?!\d)/;
 
 const CUBUK = /[█▰][█░▰▱▓▒]{3,}[^\n]{0,16}%/;
 const ANLATIM = /statusline|durum satır/i;
+const ELLE = /(?:[İI]lerleme|ilerleme|Progress|progress)\b[^\n]{0,24}(?:%\s?\d{1,3}\b|\b\d{1,3}\s?%)/;
 
 function cubuk(j) {
   const s = typeof j.last_assistant_message === 'string' ? j.last_assistant_message : require('./defter.js').lastText(j);
-  if (!s || !CUBUK.test(s) || ANLATIM.test(s)) return '';
+  if (!s || !(CUBUK.test(s) || ELLE.test(s)) || ANLATIM.test(s)) return '';
   say(j.session_id, banner('banner.cubuk'));
   return t('dur.cubuk');
 }

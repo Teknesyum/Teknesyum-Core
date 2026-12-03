@@ -504,7 +504,7 @@ function testLanguage(root) {
   const table = JSON.parse(fs.readFileSync(path.join(CORE, 'strings.json'), 'utf8'));
   const keys = Object.keys(table);
   ok('every string has an English original', keys.every((k) => typeof table[k].en === 'string' && table[k].en.length));
-  ok('the table is small', JSON.stringify(table).length < 33000, String(JSON.stringify(table).length));
+  ok('the table is small', JSON.stringify(table).length < 35000, String(JSON.stringify(table).length));
   {
     const MODH = path.join(CORE, 'hooks', 'mod.js');
     const acfg = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-ar-'));
@@ -522,6 +522,27 @@ function testLanguage(root) {
     fs.writeFileSync(path.join(odir, 'a.jsonl'), '');
     fs.writeFileSync(path.join(odir, 'b.jsonl'), '');
     ok('a project with earlier sessions gets no research line', !/reddederse|declines/.test(q(eski, path.join(odir, 'b.jsonl'))));
+    const dvOut = hook(MODH, { hook_event_name: 'UserPromptSubmit', session_id: 'dv1', cwd: eski, transcript_path: path.join(odir, 'b.jsonl'), prompt: 'dv' }, acfg).stdout;
+    const dvJ = JSON.parse(dvOut || '{}').hookSpecificOutput || {};
+    ok('dv names the session ready for a handoff', dvJ.sessionTitle === '--- Devir Almaya Hazır', dvOut);
+    ok('dv writes the ready file with the session id', /Oturum: dv1/.test(fs.readFileSync(path.join(eski, 'DEVIR-HAZIR.md'), 'utf8')) && /DEVIR\.md/.test(dvJ.additionalContext || ''));
+    ok('no handoff note, no receipt line', !/set_session_title/.test(q(eski, path.join(odir, 'b.jsonl'))));
+    fs.writeFileSync(path.join(eski, 'DEVIR.md'), '# Devir\n');
+    ok('a landed DEVIR.md asks to read it and rename the session', /set_session_title/.test(q(eski, path.join(odir, 'b.jsonl'))));
+    const durH = require(path.join(CORE, 'hooks', 'dur.js'));
+    ok('a hand-written progress percent is sent back', !!durH.cubuk({ last_assistant_message: 'Tamam.\n\n**İlerleme:** yaklaşık %55' }) && !durH.cubuk({ last_assistant_message: 'Kapsam %55 arttı.' }));
+    const pk = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pk-'));
+    fs.mkdirSync(path.join(pk, '.claude'));
+    fs.writeFileSync(path.join(pk, '.claude', 'jobs.md'), '# Isler\r\n' + Array.from({ length: 12 }, (_, i) => '- [ ] madde ' + i + ' — neden\r\n').join(''));
+    spawnSync(process.execPath, [path.join(CORE, 'scripts', 'progress.js'), 'set', 'Video v4', '55', '100', '--cwd', pk]);
+    const pkt = fs.readFileSync(path.join(pk, '.claude', 'jobs.md'), 'utf8');
+    ok('progress.js keeps the other lines of the list', (pkt.match(/madde/g) || []).length === 12 && /Video v4 \(55\/100\)/.test(pkt), pkt);
+    const jc = fixture();
+    fs.mkdirSync(path.join(jc, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(jc, '.claude', 'jobs.md'), '- [ ] a\n');
+    const je = () => hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jc1', cwd: jc, tool_input: { file_path: path.join(jc, '.claude', 'jobs.md') }, tool_response: {} }, acfg).stdout;
+    ok('the first jobs.md edit says where progress is drawn', /50/.test(je()));
+    ok('only once per session', !/50 h|50-cell/.test(je()));
   }
   const md = require(path.join(CORE, 'hooks', 'mod.js'));
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ad-'));
@@ -1360,7 +1381,12 @@ function testJobs() {
     ok('the first session is held only for its own', own.decision === 'block' && /b yap/.test(own.reason) && !/c yap/.test(own.reason), JSON.stringify(own));
     defter.release(two, 'aaaaaaaa1');
     ok('a closed session frees the shared list', defter.jobsFile(two, 'bbbbbbbb2', false) === defter.JOBS);
-    const t0 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-t0-'));
+    const baska = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-t0b-'));
+    fs.mkdirSync(path.join(baska, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(baska, '.claude', 'acik.md'), '- [ ] baska isi — 2026-01-01 10:00 — bekliyor\n');
+    fs.writeFileSync(path.join(baska, '.claude', 't0'), 'local_c652fef1\n');
+    ok('outside !Tmp an owner file changes nothing', /baska isi/.test(defter.ledger(baska, 'b5242d24-e224').text) && defter.sahip(baska, 'b5242d24-e224'));
+    const t0 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-t0-')), '!Tmp');
     fs.mkdirSync(path.join(t0, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(t0, '.claude', 'acik.md'), '- [ ] t0 isi — 2026-01-01 10:00 — bekliyor\n');
     ok('with no owner file every session sees the ledger', /t0 isi/.test(defter.ledger(t0, 'cccccccc3').text));
