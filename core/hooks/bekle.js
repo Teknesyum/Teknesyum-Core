@@ -66,6 +66,7 @@ function kaydet(j) {
     ad: String(input.description || input.command || id).slice(0, 80),
     cikti: cikti(j.transcript_path, id),
     transcript: j.transcript_path || '',
+    cwd: j.cwd || '',
     at: Date.now(),
   };
   const f = dosya(j.session_id);
@@ -116,7 +117,9 @@ function bildir(baslik, metin) {
 function tur(sid, id) {
   const is = acik(sid).find((x) => x.id === id);
   if (!is) return '';
-  const metin = satir(is);
+  let cubuk = '';
+  try { if (is.cwd) cubuk = require('../scripts/statusline.js').bant(is.cwd, sid); } catch {}
+  const metin = satir(is) + (cubuk ? ' · ' + cubuk : '');
   bildir('Teknesyum Core · ' + soz().baslik, metin);
   return metin;
 }

@@ -73,7 +73,7 @@ function hookErrors() {
 }
 
 const ALT = /\((\d+)\s*\/\s*(\d+)\)/;
-const HUCRE = 20;
+const HUCRE = 50;
 
 function oran(text) {
   let sum = 0;
@@ -90,9 +90,26 @@ function oran(text) {
   return n ? { p: sum / n, n, done } : null;
 }
 
-function cubuk(p) {
-  const full = Math.round(Math.max(0, Math.min(1, p)) * HUCRE);
+function yuzde(r) {
+  const q = Math.round(Math.max(0, Math.min(1, r.p)) * 100);
+  if (q <= 0 || q >= 100 || q % 2) return q;
+  let h = 2166136261;
+  for (const ch of q + ':' + r.n + ':' + r.done) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return q - ((h >>> 7) & 1);
+}
+
+function cubuk(q) {
+  const full = Math.floor(Math.max(0, Math.min(100, q)) / 2);
   return '▰'.repeat(full) + '▱'.repeat(HUCRE - full);
+}
+
+function isler(cwd, sid) {
+  const dir = path.join(cwd, '.claude');
+  const adlar = sid ? ['jobs-' + safe(String(sid)).slice(0, 8) + '.md', 'jobs.md'] : ['jobs.md'];
+  for (const ad of adlar) {
+    try { return { file: path.join(dir, ad), text: fs.readFileSync(path.join(dir, ad), 'utf8') }; } catch {}
+  }
+  return null;
 }
 
 function sure(ms) {
@@ -100,11 +117,10 @@ function sure(ms) {
   return m < 60 ? m + ' ' + t('line.min') : Math.floor(m / 60) + ' ' + t('line.hour') + ' ' + (m % 60) + ' ' + t('line.min');
 }
 
-function progressPart(cwd, now) {
-  const f = stateFile('ilerleme-' + safe(path.resolve(cwd).toLowerCase()));
-  let text;
-  try { text = fs.readFileSync(path.join(cwd, '.claude', 'jobs.md'), 'utf8'); } catch { text = ''; }
-  const r = oran(text);
+function progressPart(cwd, now, sid) {
+  const j = isler(cwd, sid);
+  const f = stateFile('ilerleme-' + safe(path.resolve(j ? j.file : cwd).toLowerCase()));
+  const r = oran(j ? j.text : '');
   if (!r || r.done === r.n) {
     try { fs.unlinkSync(f); } catch {}
     return '';
@@ -112,17 +128,17 @@ function progressPart(cwd, now) {
   const st = read(f) || {};
   if (!st.start) write(f, { start: now });
   const start = st.start || now;
-  let s = cubuk(r.p) + ' ' + Math.round(r.p * 100) + '% (' + r.done + '/' + r.n + ')';
+  const q = yuzde(r);
+  let s = cubuk(q) + ' ' + q + '% (' + r.done + '/' + r.n + ')';
   if (r.p > 0 && now > start) s += ' ~' + sure(((now - start) * (1 - r.p)) / r.p);
   return s;
 }
 
-function bant(cwd) {
-  let text;
-  try { text = fs.readFileSync(path.join(cwd, '.claude', 'jobs.md'), 'utf8'); } catch { return ''; }
-  const r = oran(text);
+function bant(cwd, sid) {
+  const j = isler(cwd, sid);
+  const r = j && oran(j.text);
   if (!r) return '';
-  return r.done === r.n ? cubuk(1) + ' 100% (' + r.n + '/' + r.n + ')' : progressPart(cwd, Date.now());
+  return r.done === r.n ? cubuk(100) + ' 100% (' + r.n + '/' + r.n + ')' : progressPart(cwd, Date.now(), sid);
 }
 
 function build(input) {
@@ -131,7 +147,7 @@ function build(input) {
   const st = state(input);
   const ctx = contextPart(Number(input && input.context_window && input.context_window.used_percentage) || Number(st && st.ctx));
   if (ctx) parts.push(ctx);
-  const bar = progressPart(cwd, Date.now());
+  const bar = progressPart(cwd, Date.now(), input && input.session_id);
   if (bar) parts.push(paint(C.cyan, bar));
   parts.push(...workPart(st, cwd));
   parts.push(...testPart(st, cwd));
@@ -180,4 +196,4 @@ function summary(cwd) {
 }
 
 if (require.main === module) main();
-module.exports = { build, main, summary, bant };
+module.exports = { build, main, summary, bant, yuzde, cubuk, oran, isler };

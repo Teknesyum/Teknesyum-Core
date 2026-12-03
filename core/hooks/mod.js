@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { main, configRoot, settings, stateFile, t, banner, say, sayBlock, coreRepo, uiRepo, baseRepo, read, write } = require('./lib.js');
+const { main, configRoot, settings, stateFile, slot, t, banner, say, sayBlock, coreRepo, uiRepo, baseRepo, read, write } = require('./lib.js');
 const lib = require('../scripts/kutuphane.js');
 const ag = require('../scripts/agency.js');
 
@@ -540,6 +540,19 @@ function ad(j, prompt, m) {
   return title;
 }
 
+function arastirma(j, prompt) {
+  if (settings().arastirma === false || !j.transcript_path || prompt.trim().length < 12) return '';
+  const cwd = j.cwd || process.cwd();
+  const mark = stateFile(slot('arastirma', cwd));
+  if (fs.existsSync(mark)) return '';
+  let n = 0;
+  try { n = fs.readdirSync(path.dirname(j.transcript_path)).filter((x) => x.endsWith('.jsonl')).length; } catch { n = 0; }
+  try { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, new Date().toISOString()); } catch {}
+  if (n > 1) return '';
+  shown.push(banner('banner.arastirma'));
+  return t('mod.arastirma');
+}
+
 function handle(j) {
   if (j.hook_event_name !== 'UserPromptSubmit') return '';
   const prompt = String(j.prompt || '');
@@ -557,6 +570,7 @@ function handle(j) {
   let text = '';
   let ret = '';
   const koken = kaynak(prompt);
+  const yeni = m ? '' : arastirma(j, prompt);
   const said = lastSaid(j);
   const hit = RET.test(said);
   if (m && m.key === 'cc') {
@@ -576,7 +590,7 @@ function handle(j) {
   say(j.session_id, shown);
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
-  const all = [para, ret, koken, openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
+  const all = [para, ret, koken, yeni, openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
   const title = ad(j, prompt, m);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
@@ -587,4 +601,4 @@ function handle(j) {
 
 if (require.main === module) main(handle, { log: 'mod.js' });
 
-module.exports = { issues, proje, konu, ad, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
+module.exports = { arastirma, issues, proje, konu, ad, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };

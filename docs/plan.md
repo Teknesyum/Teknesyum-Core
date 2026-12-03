@@ -314,3 +314,14 @@ Kurulu, Core'un dışında: `~/.claude/deneme/watermarks-remover/` (depo `5a62be
 - [ ] Geri dönüş: `settings.yedek.json` aynı klasörde (kurulum öncesi kopya).
 - [x] Geçmiş tarama (2026-11-22): bu PC'deki 1453 transcript, 5285 mesaj (Opus 4.8 → 5.5, Fable 5/5.1, Sonnet 5, kullanıcı) — Katman A işareti **0**. Çıktı `~/.claude/deneme/watermarks-remover/gecmis-2026-11-22.txt`. Dedektör pozitif kontrolde U+200B, U+202E, U+2060, U+E0041'i yakalıyor.
 - [ ] Canlı yazışma: Stop ve UserPromptSubmit kancası `yazisma.py`, 0 token, `yazisma.jsonl`'a. İstatistiksel filigran (Katman B) yerelde ölçülemez: anahtar yok, dedektör yayımlanmadı.
+
+## Z. Çubuk 50 Hücre, Yeni Projede Araştırma (sahip 2026-12-03: "50 tane bar olsun %2 hassasiyetle ve %1 lik sapma ile ... deterministik olmalı"; "yeni bir proje ilk komutta ... araştırma yapılmalı mı diye düşünmeli")
+
+Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitmayan-simulasyon-pencereleri.
+
+- [x] A. `statusline.js`: 50 hücre (hücre başı %2). Yazılan sayı `p − j`, `j ∈ {0,1}` iş metni ve `p`'den çıkan karmayla (0 < p < 100). Durum tutmadan tekdüze: gösterilen asla geri gitmez, her tam yüzde görünebilir. Ek maliyet yok (aynı dosya okuması).
+- [x] B. İkinci oturumun `jobs-<sid8>.md` dosyası önce okunur; `count.js` bant tetiği bu adı da tanır.
+- [x] C. `core/scripts/progress.js set <etiket> n m`: betik kendi sayacını yazar, model beklerken de çubuk ilerler. `bekle.js` bildirimi çubuğu da taşır.
+- [x] D. yordam.md: uzun arka plan işinde sayacı betik yazar, en çok %5 adımla.
+- [x] E. yordam.md: pencere açan toplu simülasyon gizli masaüstünde, kalıcı süreçte, IDLE önceliğinde (YONTEM logu).
+- [x] F. `mod.js`: yeni projenin ilk isteminde bir kez "önce araştırma var mı düşün, şiddetle öner; sahip reddederse riski tek tümceyle söyle" satırı. Bedel yalnız yeni projenin ilk isteminde.

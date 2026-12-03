@@ -145,7 +145,7 @@ function testBekle() {
     ok('bekle: once it ends the list moves to the ledger, one line per job whatever its count', !fs.existsSync(jm) && (led.match(/indir/g) || []).length === 1, led);
     sweep(pj);
     const r = hook(path.join(CORE, 'hooks', 'count.js'), { hook_event_name: 'PostToolUse', session_id: 's4', transcript_path: tr, cwd: proj, tool_name: 'Bash', tool_input: { command: 'x', description: 'indir' }, tool_response: { backgroundTaskId: 'bq4' } }, cfg);
-    ok('bekle: a background call tells the model where the bar comes from', /jobs\.md/.test(r.stdout || ''), (r.stdout || '') + (r.stderr || ''));
+    ok('bekle: a background call tells the model where the bar comes from', /progress\.js/.test(r.stdout || ''), (r.stdout || '') + (r.stderr || ''));
     const eski = B.kaydet({ session_id: 's3', transcript_path: tr, tool_input: { command: 'x' }, tool_response: { backgroundTaskId: 'bq9' } });
     fs.writeFileSync(B.dosya('s3'), JSON.stringify([{ ...eski, at: Date.now() - 13 * 3600000 }]));
     ok('bekle: a job older than twelve hours is dropped', B.durum('s3') === '');
@@ -444,7 +444,30 @@ function testContextCue() {
   fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(root, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (1/2)\n- [ ] uc\n- [ ] dort\n');
   const bar = line(64);
-  ok('jobs.md draws a bar with substeps counted', /▰{8}▱{12} 38% \(1\/4\)/.test(bar), bar);
+  const sl = require('../core/scripts/statusline.js');
+  const q38 = sl.yuzde({ p: 0.375, n: 4, done: 1 });
+  ok('jobs.md draws a 50-cell bar with substeps counted', bar.includes(sl.cubuk(q38) + ' ' + q38 + '% (1/4)') && (q38 === 37 || q38 === 38) && sl.cubuk(q38).length === 50, bar);
+  {
+    let geri = 0, once = -1, tek = 0;
+    const hep = new Set();
+    for (let k = 0; k <= 100; k += 2) { const q = sl.yuzde({ p: k / 100, n: 1, done: 0 }); if (q < once) geri++; once = q; hep.add(q); if (q % 2) tek++; }
+    ok('the shown percent never goes back and every step is its own number', geri === 0 && hep.size === 51, geri + ' ' + hep.size);
+    ok('some even steps show one less, by a fixed hash', tek > 5 && tek < 45 && sl.yuzde({ p: 0.52, n: 1, done: 0 }) === sl.yuzde({ p: 0.52, n: 1, done: 0 }), String(tek));
+    ok('odd, zero and full percents are shown as they are', sl.yuzde({ p: 0.51, n: 1, done: 0 }) === 51 && sl.yuzde({ p: 0, n: 1, done: 0 }) === 0 && sl.yuzde({ p: 1, n: 1, done: 1 }) === 100);
+    const ikinci = path.join(root, '.claude', 'jobs-abcdef12.md');
+    fs.writeFileSync(ikinci, '- [ ] tek (1/2)\n');
+    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && /\(0\/1\)/.test(sl.bant(root, 'abcdef12-9999')) && /\(1\/4\)/.test(sl.bant(root)), sl.bant(root, 'abcdef12-9999'));
+    fs.unlinkSync(ikinci);
+    const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pr-'));
+    const P = path.join(__dirname, '..', 'core', 'scripts', 'progress.js');
+    spawnSync(process.execPath, [P, 'set', 'kare', '3', '10', '--cwd', pr]);
+    spawnSync(process.execPath, [P, 'set', 'kare', '7', '10', '--cwd', pr]);
+    const pj = fs.readFileSync(path.join(pr, '.claude', 'jobs.md'), 'utf8');
+    ok('progress.js rewrites its own line in place', pj === '- [ ] kare (7/10)\n', pj);
+    spawnSync(process.execPath, [P, 'set', 'kare', '12', '10', '--cwd', pr]);
+    ok('a full counter ticks the line', fs.readFileSync(path.join(pr, '.claude', 'jobs.md'), 'utf8') === '- [x] kare (10/10)\n');
+    ok('a bad call is refused', spawnSync(process.execPath, [P, 'set', 'kare']).status === 2);
+  }
   fs.writeFileSync(path.join(root, '.claude', 'jobs.md'), '- [x] bir\n- [x] iki\n');
   ok('a finished list shows no bar', !/%/.test(line(64).replace(/context 64%/, '')), line(64));
   fs.unlinkSync(path.join(root, '.claude', 'jobs.md'));
@@ -482,6 +505,24 @@ function testLanguage(root) {
   const keys = Object.keys(table);
   ok('every string has an English original', keys.every((k) => typeof table[k].en === 'string' && table[k].en.length));
   ok('the table is small', JSON.stringify(table).length < 33000, String(JSON.stringify(table).length));
+  {
+    const MODH = path.join(CORE, 'hooks', 'mod.js');
+    const acfg = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-ar-'));
+    const proj = fixture();
+    const tdir = path.join(acfg, 'projects', 'yeni');
+    fs.mkdirSync(tdir, { recursive: true });
+    fs.writeFileSync(path.join(tdir, 'a.jsonl'), '');
+    const q = (cwd, tp) => hook(MODH, { hook_event_name: 'UserPromptSubmit', session_id: 'ar1', cwd, transcript_path: tp, prompt: 'bir oyun motoru yazalım lütfen' }, acfg).stdout;
+    const ilk = q(proj, path.join(tdir, 'a.jsonl'));
+    ok('a new project first prompt suggests research', /ara[sş]t[iı]r|research/i.test(ilk) && /reddederse|declines/.test(ilk), ilk);
+    ok('only once per project', !/reddederse|declines/.test(q(proj, path.join(tdir, 'a.jsonl'))));
+    const eski = fixture();
+    const odir = path.join(acfg, 'projects', 'eski');
+    fs.mkdirSync(odir, { recursive: true });
+    fs.writeFileSync(path.join(odir, 'a.jsonl'), '');
+    fs.writeFileSync(path.join(odir, 'b.jsonl'), '');
+    ok('a project with earlier sessions gets no research line', !/reddederse|declines/.test(q(eski, path.join(odir, 'b.jsonl'))));
+  }
   const md = require(path.join(CORE, 'hooks', 'mod.js'));
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ad-'));
   fs.mkdirSync(path.join(repo, '.git'));
