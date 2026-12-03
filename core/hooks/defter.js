@@ -17,8 +17,23 @@ const LINE_CHARS = 140;
 const SHORT = 40;
 const FRESH = 6 * 60 * 60 * 1000;
 
+const OWNER = path.join('.claude', 't0');
+
 function off() {
   return settings().jobs === false;
+}
+
+function bare(id) {
+  return String(id || '').trim().replace(/^local_/, '').toLowerCase();
+}
+
+function sahip(cwd, session) {
+  let text;
+  try { text = fs.readFileSync(path.join(cwd, OWNER), 'utf8'); } catch { return true; }
+  const ids = lines(text).map((l) => bare(l.replace(/#.*/, ''))).filter((l) => l.length >= 8);
+  if (!ids.length) return false;
+  const s = bare(session);
+  return !!s && ids.some((id) => s.startsWith(id));
 }
 
 function stamp() {
@@ -194,13 +209,13 @@ function render(rows) {
 }
 
 function ledger(cwd, session) {
-  if (off()) return { text: '', moved: 0 };
+  if (off() || !sahip(cwd, session)) return { text: '', moved: 0 };
   const moved = absorbJobs(cwd, session) + absorbLater(cwd);
   return { text: render(prune(cwd)), moved };
 }
 
-function agent(cwd, description) {
-  if (off()) return 0;
+function agent(cwd, description, session) {
+  if (off() || !sahip(cwd, session)) return 0;
   const what = String(description || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!what) return 0;
   try { return append(cwd, ['- [ ] ajan: ' + what + ' — ' + stamp() + ' — ' + t('defter.agent')]); } catch { return 0; }
@@ -235,9 +250,10 @@ function short(j) {
   if (off()) return '';
   const said = lastText(j);
   if (said === null || said.trim().length > SHORT) return '';
+  if (!sahip(j.cwd || process.cwd(), j.session_id)) return '';
   const left = open(j.cwd || process.cwd());
   if (!left.length) return '';
   return t('defter.short').replace('%N', String(left.length)) + '\n' + left.slice(0, MAX_LINES).join('\n');
 }
 
-module.exports = { bayat, jobsFile, release, shelf, ledger, agent, short, open, prune, append, entry, job, render, lastText, LEDGER, JOBS, LATER, SHORT };
+module.exports = { sahip, OWNER, bayat, jobsFile, release, shelf, ledger, agent, short, open, prune, append, entry, job, render, lastText, LEDGER, JOBS, LATER, SHORT };

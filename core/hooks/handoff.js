@@ -97,6 +97,7 @@ function handle(j) {
   if (j.hook_event_name !== 'SessionEnd') return false;
   const cwd = j.cwd || process.cwd();
   try { require('./defter.js').release(cwd, j.session_id); } catch {}
+  if (!require('./defter.js').sahip(cwd, j.session_id)) return false;
   const st = read(stateFile('state-' + safe(String(j.session_id || 'none')))) || {};
   if (j.transcript_path) st.transcript = j.transcript_path;
   const out = generate(cwd, st);

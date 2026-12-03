@@ -1360,6 +1360,17 @@ function testJobs() {
     ok('the first session is held only for its own', own.decision === 'block' && /b yap/.test(own.reason) && !/c yap/.test(own.reason), JSON.stringify(own));
     defter.release(two, 'aaaaaaaa1');
     ok('a closed session frees the shared list', defter.jobsFile(two, 'bbbbbbbb2', false) === defter.JOBS);
+    const t0 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-t0-'));
+    fs.mkdirSync(path.join(t0, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(t0, '.claude', 'acik.md'), '- [ ] t0 isi — 2026-01-01 10:00 — bekliyor\n');
+    ok('with no owner file every session sees the ledger', /t0 isi/.test(defter.ledger(t0, 'cccccccc3').text));
+    fs.writeFileSync(path.join(t0, '.claude', 't0'), 'local_c652fef1 # Tmp T0\n');
+    ok('the owner session sees the ledger', /t0 isi/.test(defter.ledger(t0, 'c652fef1-fda3-4667').text));
+    ok('another session in the folder does not', defter.ledger(t0, 'b5242d24-e224').text === '');
+    ok('nor is its agent written to the ledger', defter.agent(t0, 'arama', 'b5242d24-e224') === 0);
+    ok('nor is a short reply held for it', defter.short({ cwd: t0, session_id: 'b5242d24-e224', last_assistant_message: 'Tamam.' }) === '');
+    const hf = require(path.join(CORE, 'hooks', 'handoff.js'));
+    ok('nor does its end write the handoff', hf.handle({ hook_event_name: 'SessionEnd', cwd: t0, session_id: 'b5242d24-e224' }) === false && !fs.existsSync(path.join(t0, '.claude', 'handoff.md')));
     const raf = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-raf-'));
     ok('an empty folder has no shelf', defter.shelf(raf).n === 0);
     fs.mkdirSync(path.join(raf, 'docs'), { recursive: true });

@@ -100,7 +100,7 @@ function gate(j) {
   const deny = advice.gate(j);
   if (!deny && j.tool_name === 'Agent') {
     const input = j.tool_input || {};
-    require('./defter.js').agent(j.cwd || process.cwd(), input.description || input.subagent_type || '');
+    require('./defter.js').agent(j.cwd || process.cwd(), input.description || input.subagent_type || '', j.session_id);
   }
   const l = line(j);
   if (l) say(j.session_id, l);

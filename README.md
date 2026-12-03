@@ -416,6 +416,8 @@ itself. `"shelf": false` in the settings turns it off.
 
 ### One Ledger For Everything Put Off
 
+A folder shared by many sessions can give the ledger to one: `.claude/t0` holds the owner's session id (or its first 8 characters, `#` starts a comment, one per line). Then only that session sees and writes `.claude/acik.md` and `.claude/handoff.md`; the others get neither the ledger, the resume cue, the short-reply hold nor a handoff at their end. With no `.claude/t0` every session shares them, as before.
+
 Everything put off goes to `.claude/acik.md` as `- [ ] job — time — reason`; there is no
 `sonra.md`. The hooks write it: `mod.js` moves the open lines of `jobs.md` in, `ust.js` opens
 `- [ ] ajan: <description>` for every Agent call (an unticked one leaves for `trash/` after a day), and an old `.claude/sonra.md` is moved in once

@@ -355,7 +355,7 @@ function soru(prompt) {
 function devret(j, prompt) {
   const cwd = j.cwd || process.cwd();
   const what = 'Devredildi: ' + prompt.replace(/\s+/g, ' ').replace(/ — /g, ' - ').trim().slice(0, 300);
-  try { defter.append(cwd, [defter.entry(what, 'okuyucuya verildi')]); } catch { return ''; }
+  if (defter.sahip(cwd, j.session_id)) { try { defter.append(cwd, [defter.entry(what, 'okuyucuya verildi')]); } catch { return ''; } }
   shown.push(banner('banner.devir'));
   return t('mod.devir');
 }
@@ -367,7 +367,7 @@ function enqueue(j, prompt) {
   }
   const cwd = j.cwd || process.cwd();
   const what = 'Sıra: ' + prompt.replace(/\s+/g, ' ').replace(/ — /g, ' - ').trim().slice(0, 300);
-  try { defter.append(cwd, [defter.entry(what, 'çalışırken geldi')]); } catch { return ''; }
+  if (defter.sahip(cwd, j.session_id)) { try { defter.append(cwd, [defter.entry(what, 'çalışırken geldi')]); } catch { return ''; } }
   const f = stateFile('sira-' + String(j.session_id || 'none'));
   let list = [];
   try { list = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}

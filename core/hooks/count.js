@@ -160,7 +160,7 @@ function onShell(j, st, failed) {
 function onContext(st) {
   if (st.warned.ctx || Number(st.ctx) < CTX_MAX) return '';
   st.warned.ctx = true;
-  require('./handoff.js').generate(st.cwd, st);
+  if (require('./defter.js').sahip(st.cwd, st.session)) require('./handoff.js').generate(st.cwd, st);
   const n = String(Math.round(st.ctx));
   return speak(st, t('cue.context').replace('%N', n), banner('banner.context', { '%N': n }));
 }
@@ -210,7 +210,7 @@ function tidy(j) {
 function opening(j, cwd) {
   const lines = [];
   const parts = [banner('banner.start', { '%V': version() })];
-  if (j.source !== 'compact' && fs.existsSync(path.join(cwd, '.claude', 'handoff.md'))) {
+  if (j.source !== 'compact' && fs.existsSync(path.join(cwd, '.claude', 'handoff.md')) && require('./defter.js').sahip(cwd, j.session_id)) {
     lines.push(t('cue.resume'));
     parts.push(t('banner.resume'));
   }

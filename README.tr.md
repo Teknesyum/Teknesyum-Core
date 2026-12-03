@@ -405,6 +405,8 @@ bastıysa ikincisi eklenmez. Ayarlarda `"shelf": false` bunu kapatır.
 
 ### Ertelenen Her Şey İçin Tek Defter
 
+Birçok oturumun paylaştığı bir klasör defteri tek oturuma verebilir: `.claude/t0` sahibin oturum kimliğini (ya da ilk 8 karakterini; satır başına bir tane, `#` sonrası not) tutar. O zaman `.claude/acik.md` ve `.claude/handoff.md` dosyalarını yalnız o oturum görür ve yazar; ötekiler ne defteri, ne devam ipucunu, ne kısa yanıt tutmasını alır, bitişlerinde devir notu da yazılmaz. `.claude/t0` yoksa eskisi gibi her oturum paylaşır.
+
 Ertelenen her şey `.claude/acik.md`'ye `- [ ] iş — zaman — gerekçe` olarak gider; `sonra.md`
 kalkar. Defteri kancalar yazar: `mod.js` `jobs.md`'nin açık satırlarını taşır, `ust.js` her
 Agent çağrısına `- [ ] ajan: <açıklama>` açar (işaretlenmeyen bir gün sonra `trash/` klasörüne gider), eski `.claude/sonra.md` bir kez taşınıp
