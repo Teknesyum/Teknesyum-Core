@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.88.0
+
+- Progress: first jobs.md edit says where the bar is drawn, hand-written progress percents are sent back; .claude/t0 counts only in !Tmp; dv mark and DEVIR.md receipt make the handoff protocol standard
+
 ## v0.87.0
 
 - A shared folder can give the ledger and handoff to one session: .claude/t0 names the owner, the other sessions neither see nor write them
