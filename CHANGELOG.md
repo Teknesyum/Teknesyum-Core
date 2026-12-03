@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.86.0
+
+- Progress bar has 50 cells with a deterministic one-percent wobble, reads a second session's jobs file, and moves during background jobs through scripts/progress.js and the toast; a new project's first prompt suggests research first
+
 ## v0.85.1
 
 - A closed issue is no longer named from a stale cache: gh issue close/create drops it, and a list older than six hours is not shown
