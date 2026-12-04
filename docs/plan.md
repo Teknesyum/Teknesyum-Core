@@ -331,3 +331,9 @@ Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitm
 - [x] A. `count.js`: oturumda `jobs.md` ilk yazıldığında tek satır: çubuk bu dosyadan çizilir, yanıta yüzde ya da çubuk yazılmaz. `dur.js`: yanıttaki "İlerleme: %55" gibi elle yüzde de bir kez geri gönderilir. `progress.js` var olan satırları korur (test).
 - [x] B. `defter.js` `sahip()`: `.claude/t0` yalnız klasör adı `!Tmp` iken okunur; başka projede defter herkese açık.
 - [x] C. Devir protokolü: `dv` işareti oturumu `--- Devir Almaya Hazır` adına alır ve `DEVIR-HAZIR.md` yazar; klasörde `DEVIR.md` belirince tek satır "notu oku, adını işin adına çevir, hazır dosyasını trash'e". `oturum-adlari.md` ayrılmış adı taşır.
+
+## AB. İki Log Ve Haiku Devri İncelemesi (2026-12-04)
+
+- [x] A. Resimdeki çatışma: masaüstü statusline çizmiyor, sahip çubuğu görmek istiyor, kapı ise yanıttaki çubuğu reddediyordu. `bant.js` artık her son yanıtın altına `jobs.md` çubuğunu basar (MessageDisplay, 0 token, `bar: false` kapatır); `dur.cubuk` metni "Core altta çiziyor, istense de yazma" der.
+- [x] B. Çift basılan ret: her Stop bloğu "yalnız listelenenleri düzelt, yanıtı yeniden yazma" satırıyla biter. Bağlantı denetimi oturumun ilk klasörünü (count durumu `cwd`) de kök sayar; kabuk klasör değiştirince sahte ret çıkmaz.
+- [x] C. Haiku'ya basit iş devri incelendi, kurulmadı. Kanıt: `bench/rapor.md` §17–19. Okuma ve özette Haiku doğru ama tasarruf %6–12, 2–3 kat yavaş; maliyetin çoğu Opus'un sabit bağlamı. Log tutmak `log.js` ile deterministik (model yok, en ucuzu); dosya aramak Grep ile 0 model maliyeti; ikisini alt ajana vermek yeni bir bağlam açar ve pahalılaşır. Haiku'nun kanıtlı yeri araya soru (`okuyucu`, 035). Arama alt ajanları zaten `haiku/low` (DECISIONS). Yeniden açmak için yeni bench gerekir.

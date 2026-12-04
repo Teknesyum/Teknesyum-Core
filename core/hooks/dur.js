@@ -265,9 +265,13 @@ function hedef(raw, cwd) {
   return path.isAbsolute(s) || /^[a-z]:[\\/]/i.test(s) ? path.resolve(s) : path.resolve(cwd, s);
 }
 
-function acilmaz(paths, cwd) {
-  const roots = [cwd];
-  return [...new Set(paths)].filter((p) => !fs.existsSync(p) || !icinde(p, roots));
+function kokler(j, cwd) {
+  const st = read(file(j)) || {};
+  return [...new Set([cwd, st.cwd].filter(Boolean))];
+}
+
+function acilmaz(paths, cwd, roots = [cwd]) {
+  return [...new Set(paths)].filter((p) => !(fs.existsSync(p) && icinde(p, roots)) && !roots.filter((r) => r !== cwd).some((r) => { const q = path.resolve(r, path.relative(cwd, p)); return fs.existsSync(q) && icinde(q, [r]); }));
 }
 
 function baglanti(j) {
@@ -276,7 +280,7 @@ function baglanti(j) {
   if (!s) return '';
   const cwd = j.cwd || process.cwd();
   const raw = [...s.replace(/```[\s\S]*?```/g, '').matchAll(LINK)].map((m) => m[1]).filter((x) => !/^(https?:|mailto:|#)/i.test(x));
-  const bad = acilmaz(raw.map((x) => hedef(x, cwd)), cwd);
+  const bad = acilmaz(raw.map((x) => hedef(x, cwd)), cwd, kokler(j, cwd));
   return bad.length ? t('dur.links').replace('%CWD', cwd) + '\n' + bad.map((p) => '- ' + p).join('\n') : '';
 }
 
@@ -335,7 +339,7 @@ function decide(j) {
   if (j.hook_event_name !== 'Stop') return null;
   if (j.stop_hook_active) return null;
   const why = [olgu(j), cubuk(j), baglanti(j), yalin(j), ayirici(j), sira(j), sil(j), jobs(j), require('./defter.js').short(j), evidence(j), ui(j), language(j), kapanis(j)].filter(Boolean);
-  return why.length ? { decision: 'block', reason: why.join('\n\n') } : null;
+  return why.length ? { decision: 'block', reason: why.join('\n\n') + '\n\n' + t('dur.yalniz') } : null;
 }
 
 function stop(j) {

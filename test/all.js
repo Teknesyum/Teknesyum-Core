@@ -1434,6 +1434,14 @@ function testJobs() {
     fs.writeFileSync(path.join(raf, 'docs', 'later.md'), '# Raf\n');
     const bos = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     ok('an empty shelf prints nothing', !/later\.md/.test(bos), bos);
+    fs.mkdirSync(path.join(raf, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(raf, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki\n');
+    const cb = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
+    const cbMetin = cb ? JSON.parse(cb).hookSpecificOutput.displayContent : '';
+    ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ \d+% \(1\/2\)/.test(cbMetin), cbMetin);
+    const orta2 = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: false, delta: 'ara' });
+    ok('a middle chunk gets no bar', orta2 === '', orta2);
+    fs.unlinkSync(path.join(raf, '.claude', 'jobs.md'));
     hook(path.join(CORE, 'hooks', 'ust.js'), { hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'j6', cwd, tool_input: { description: 'Ölçüm koşusu', prompt: 'koş' } }, cfg);
     ok('an agent call opens a ledger line', /^- \[ \] ajan: Ölçüm koşusu — /m.test(fs.readFileSync(book, 'utf8')), fs.readFileSync(book, 'utf8'));
     const eskiDefter = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-bayat-'));
@@ -2099,6 +2107,12 @@ function testKapanis() {
     fs.writeFileSync(path.join(root, '..', path.basename(root) + '-kardes', 'b.md'), 'x');
     ok('a link to an existing sibling folder is sent back', /kardes/.test(dur.baglanti({ cwd: root, last_assistant_message: '[b](../' + path.basename(root) + '-kardes/b.md)' })));
     ok('a link inside a code block is not checked', dur.baglanti({ cwd: root, last_assistant_message: '```\n[yok](docs/yok.md)\n```' }) === '');
+    const kayik = path.join(root, 'docs');
+    require(path.join(CORE, 'hooks', 'lib.js')).write(require(path.join(CORE, 'hooks', 'count.js')).file({ session_id: 'tkc-kok-' + process.pid }), { cwd: root });
+    ok('a link valid from the session root passes after the shell cwd moved', dur.baglanti({ cwd: kayik, session_id: 'tkc-kok-' + process.pid, last_assistant_message: '[a](docs/a.md)' }) === '');
+    ok('a missing file is still sent back from a moved cwd', /yok\.md/.test(dur.baglanti({ cwd: kayik, session_id: 'tkc-kok-' + process.pid, last_assistant_message: '[yok](docs/yok.md)' })));
+    const ret = dur.decide({ hook_event_name: 'Stop', cwd: root, session_id: 'tkc-kok-' + process.pid, last_assistant_message: '[yok](docs/yok.md)' });
+    ok('a block reason says to fix only the listed lines', ret && /yeniden yazma|do not repeat/.test(ret.reason), ret && ret.reason);
     const deny = dur.kart({ hook_event_name: 'PreToolUse', tool_name: 'SendUserFile', cwd: root, tool_input: { files: [outside] } });
     ok('sending a file from outside the session folders is denied', deny && deny.hookSpecificOutput.permissionDecision === 'deny');
     fs.mkdirSync(path.join(root, '.claude'));
