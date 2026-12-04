@@ -15,3 +15,12 @@ Skill'leri git kaynaklarından (GitHub kısayolu, tam URL, GitLab, ssh, yerel yo
 
 ## Karar
 Fikir notu · CLI'nın kendisi Core'a gerekmez, ama "kurmadan kullan" ve kimlik zinciri iki somut desen.
+
+## find-skills Rafı (2026-12-05)
+
+- Kaynak: `skills/find-skills/SKILL.md`, ~5,5 KB. Tetik: "X nasıl yapılır", "X için skill var mı".
+- Akış: skills.sh liderlik tablosu, yoksa `npx skills find <sorgu>`; 1K+ kurulum ve yıldızla süzer; onayla `npx skills add <owner/repo@skill> -g -y` kurar; bulamazsa `npx skills init`.
+- Güven: yalnız popülerlik ve ad. SKILL.md ya da betik kurulumdan önce okunmuyor; `-y` onay istemini atlıyor, `-g` kullanıcı geneline kuruyor.
+- Core karşılığı: `kutuphane.js find` (yerel katalog, 0 ağ) ve `??`/`++` kancası. Eksik olan tek şey dış dizinde arama.
+
+Karar: alınmaz. Sabit yüzey ~5,5 KB description her oturum skill listesinde durur, kurulum yolu Core'un "ölçmeden giriş yok" ve okumadan kurmama kuralına aykırı. Fikir: `kutuphane.js find` yerelde boş dönünce `npx skills find` çıktısını salt öneri olarak göstermek (kurulum yok, sahip seçer). Yapılırsa çağrılınca maliyet, boşta 0.
