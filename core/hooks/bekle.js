@@ -119,7 +119,7 @@ function tur(sid, id) {
   if (!is) return '';
   let cubuk = '';
   try { if (is.cwd) cubuk = require('../scripts/statusline.js').bant(is.cwd, sid, true); } catch {}
-  const metin = satir(is) + (cubuk ? ' · ' + cubuk : '');
+  const metin = satir(is) + (cubuk ? ' · ' + cubuk.replace(/\n/g, ' · ') : '');
   bildir('Teknesyum Core · ' + soz().baslik, metin);
   return metin;
 }

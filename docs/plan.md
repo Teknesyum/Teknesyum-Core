@@ -345,3 +345,8 @@ Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitm
 - [x] C. Çubuk yalnız 5 dk'yı aşan işte (bant, yanıt altı, bildirim); kısası yazıyla. `bekle.cubuk` ve `jobs.cubuk` metinleri bu eşiği söyler.
 - [x] D. Log: çubuk %100'de takılı. Açık satır varken en çok %99; tahmin aşılınca "tahmin aşıldı, sürüyor"; işler işaretli ama arka plan sürüyorsa bildirimde %99 "arka plan sürüyor".
 - [x] E. Log: `&` ile atılan iş oturumu uyandırmıyor. `loop.js` sonda `&`, `nohup`, `setsid`, `disown`, `Start-Job`, `-Wait`'siz `Start-Process` komutunu `run_in_background`'a çevirir.
+
+## AD. Dakika Satırı Çubuğu Sürer (2026-12-06)
+
+- [x] A. WHG oturumu iletti: çubuk "93% (26/28) ~1 dk" diyordu; "(3/31)" satırı birimsiz olduğu için dakika sayılmıyordu. Etikette aynı m için `~m dk` varsa satır dakika satırıdır.
+- [x] B. Açık ilk dakika satırı varsa çubuk o satırın n/m oranını gösterir (en çok %99), etiket altına aynen yazılır; iş sayısı ve kestirim gösterilmez. Bant ve yanıt altı iki satır çizer, bildirim ` · ` ile birleştirir.

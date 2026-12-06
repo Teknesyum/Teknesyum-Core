@@ -31,7 +31,7 @@ function kapanis(j, raw) {
 function cubukSatiri(j) {
   if (require('./lib.js').settings().bar === false) return '';
   const s = require('../scripts/statusline.js').bant(j.cwd || process.cwd(), j.session_id);
-  return s ? '`' + s.replace(/`/g, "'") + '`' : '';
+  return s ? s.split('\n').map((x) => '`' + x.replace(/`/g, "'") + '`').join('  \n') : '';
 }
 
 function build(j) {

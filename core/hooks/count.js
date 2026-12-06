@@ -290,7 +290,7 @@ function handle(j) {
       out = onEdit(j, st) || kural(j);
       const jf = String((j.tool_input || {}).file_path || '');
       if (/[\\/]\.claude[\\/]jobs(-[0-9a-zA-Z_-]{8})?\.md$/i.test(jf)) {
-        try { const b = require('../scripts/statusline.js').bant(path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf))), j.session_id); if (b) say(st.session, BANNER + b); } catch {}
+        try { const b = require('../scripts/statusline.js').bant(path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf))), j.session_id); if (b) say(st.session, (BANNER + b).split('\n')); } catch {}
         if (!st.cubukDendi) {
           st.cubukDendi = true;
           const not = t('jobs.cubuk');

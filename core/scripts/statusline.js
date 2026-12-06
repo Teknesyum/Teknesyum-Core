@@ -83,6 +83,7 @@ function oran(text) {
   let done = 0;
   let kalan = null;
   let asim = false;
+  let dk = null;
   const key = [];
   for (const l of String(text).split(/\r?\n/)) {
     const m = /^\s*[-*]\s+\[([ xX])\]/.exec(l);
@@ -93,12 +94,13 @@ function oran(text) {
     const a = ALT.exec(l);
     if (!a || !(Number(a[2]) > 0)) continue;
     sum += Math.min(1, Number(a[1]) / Number(a[2]));
-    if (a[3]) {
+    if (a[3] || new RegExp('~\\s*' + a[2] + '\\s*(dk|min)\\b').test(l)) {
       kalan = (kalan || 0) + Math.max(0, Number(a[2]) - Number(a[1]));
       if (Number(a[1]) >= Number(a[2])) asim = true;
+      if (!dk) dk = { n: Number(a[1]), m: Number(a[2]), etiket: l.replace(/^\s*[-*]\s+\[[ xX]\]\s*/, '').trim() };
     }
   }
-  return n ? { p: sum / n, n, done, kalan, asim, key: key.join('\n') } : null;
+  return n ? { p: sum / n, n, done, kalan, asim, dk, key: key.join('\n') } : null;
 }
 
 function yuzde(r) {
@@ -146,6 +148,10 @@ function progressPart(cwd, now, sid) {
   const start = st.start && st.key === r.key ? st.start : now;
   const yeni = { start, key: r.key, ilk: st.ilk || now, uzun: !!st.uzun || (r.kalan !== null && r.kalan > UZUN) };
   if (yeni.start !== st.start || yeni.key !== st.key || yeni.uzun !== !!st.uzun) write(f, yeni);
+  if (r.dk) {
+    const d = Math.min(99, Math.round((r.dk.n / r.dk.m) * 100));
+    return cubuk(d) + ' ' + d + '%' + (r.dk.n >= r.dk.m ? ' · ' + t('line.asildi') : '') + '\n' + r.dk.etiket;
+  }
   const q = yuzde(r);
   let s = cubuk(q) + ' ' + q + '% (' + r.done + '/' + r.n + ')';
   if (r.asim) s += ' · ' + t('line.asildi');

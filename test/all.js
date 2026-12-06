@@ -277,7 +277,7 @@ function testCountThreshold() {
     fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [ ] b (6/12 dk)\n');
     hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
     const bar = take(cfg, 'jb');
-    ok('a jobs.md edit draws the progress bar on the band', /^Teknesyum Core > ▰+▱+ 75% \(1\/2\) ~6 /.test(bar), bar);
+    ok('a jobs.md edit draws the progress bar on the band', /^Teknesyum Core > ▰+▱+ 50%\nb \(6\/12 dk\)$/.test(bar), bar);
     fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [x] b\n');
     hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Edit', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
     const son = take(cfg, 'jb');
@@ -456,15 +456,15 @@ function testContextCue() {
     ok('odd, zero and full percents are shown as they are', sl.yuzde({ p: 0.51, n: 1, done: 0 }) === 51 && sl.yuzde({ p: 0, n: 1, done: 0 }) === 0 && sl.yuzde({ p: 1, n: 1, done: 1 }) === 100);
     const ikinci = path.join(root, '.claude', 'jobs-abcdef12.md');
     fs.writeFileSync(ikinci, '- [ ] tek (1/12 dk)\n');
-    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && /\(0\/1\)/.test(sl.bant(root, 'abcdef12-9999')) && sl.bant(root) === '', sl.bant(root, 'abcdef12-9999'));
+    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && / 8%\ntek \(1\/12 dk\)$/.test(sl.bant(root, 'abcdef12-9999')) && sl.bant(root) === '', sl.bant(root, 'abcdef12-9999'));
     const lib = require('../core/hooks/lib.js');
     const ilerF = lib.stateFile('ilerleme-' + lib.safe(path.resolve(path.join(root, '.claude', 'jobs.md')).toLowerCase()));
     lib.write(ilerF, Object.assign({}, lib.read(ilerF), { ilk: Date.now() - 6 * 60000 }));
     ok('a job list older than 5 minutes gets the bar', /\(1\/4\)/.test(sl.bant(root)), sl.bant(root));
-    ok('a minute line shows the script estimate, not an extrapolation', /~11 /.test(sl.bant(root, 'abcdef12-9999')), sl.bant(root, 'abcdef12-9999'));
+    ok('a minute line shows its own ratio and label, not an extrapolation', !/~/.test(sl.bant(root, 'abcdef12-9999')), sl.bant(root, 'abcdef12-9999'));
     fs.writeFileSync(ikinci, '- [ ] tek (14/12 dk)\n');
     const asan = sl.bant(root, 'abcdef12-9999');
-    ok('an overrun minute line stops at 99 and says so', /99% \(0\/1\)/.test(asan) && /aşıldı|passed/.test(asan), asan);
+    ok('an overrun minute line stops at 99 and says so', /99% /.test(asan) && /\ntek \(14\/12 dk\)$/.test(asan) && /aşıldı|passed/.test(asan), asan);
     fs.writeFileSync(ikinci, '- [x] tek (12/12 dk)\n');
     ok('ticked jobs with a background job still running stay at 99', /99% \(1\/1\)/.test(sl.bant(root, 'abcdef12-9999', true)), sl.bant(root, 'abcdef12-9999', true));
     fs.unlinkSync(ikinci);
@@ -1462,7 +1462,7 @@ function testJobs() {
     fs.writeFileSync(path.join(raf, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (2/20 dk)\n');
     const cb = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     const cbMetin = cb ? JSON.parse(cb).hookSpecificOutput.displayContent : '';
-    ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ \d+% \(1\/2\)/.test(cbMetin), cbMetin);
+    ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ 10%`  \n`iki \(2\/20 dk\)`/.test(cbMetin), cbMetin);
     const orta2 = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: false, delta: 'ara' });
     ok('a middle chunk gets no bar', orta2 === '', orta2);
     const raf2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-kisa-'));
