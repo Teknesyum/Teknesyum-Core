@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.90.0
+
+- Progress bar: minute lines (n/m dk) show the script's estimate, the start resets when open lines change and old extrapolations are dropped; progress.js updates a line whose estimate changed in place; the bar is drawn only for jobs over 5 minutes, stops at 99% while open and says when an estimate is passed or a background job still runs. Commands that background a job with &, nohup or Start-Job are denied toward run_in_background.
+
 ## v0.89.0
 
 - Final replies end with the jobs bar (the desktop app draws no statusline), the old-bar gate says Core draws it; Stop blocks ask for the fix only; link checks also try the session's starting folder. Haiku delegation examined, not built (bench §17-19).
