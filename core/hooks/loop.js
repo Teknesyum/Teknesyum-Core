@@ -33,19 +33,27 @@ function long(input) {
   return !i.run_in_background && Number(i.timeout) > ON_PLAN && SLEEP.test(String(i.command || ''));
 }
 
+const BASH_ARKA = /(?:^|[^&|>])&(?=[ \t]*(?:$|;|\)))|(?:^|[;&|(\s])(?:nohup|setsid|disown)\b/m;
+const PS_ARKA = /\bStart-Job\b|\bStart-Process\b(?![^\n;|]*-Wait\b)/i;
+
+function kopuk(tool, cmd) {
+  const s = String(cmd || '').replace(/'[^'\n]*'|"[^"\n]*"/g, '""');
+  return tool === 'PowerShell' ? PS_ARKA.test(s) : BASH_ARKA.test(s);
+}
+
 function decide(j) {
   if (!/^(Bash|PowerShell)$/.test(j.tool_name || '')) return null;
   const input = j.tool_input || {};
-  const key = unbounded(input.command) ? 'loop' : long(input) ? 'long' : '';
+  const key = unbounded(input.command) ? 'loop' : long(input) ? 'long' : !input.run_in_background && kopuk(j.tool_name, input.command) ? 'arka' : '';
   if (!key) return null;
-  say(j.session_id, banner(key === 'loop' ? 'banner.loop' : 'banner.long'));
+  say(j.session_id, banner(key === 'loop' ? 'banner.loop' : key === 'arka' ? 'banner.arka' : 'banner.long'));
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: key === 'loop' ? t('loop.bound') : LONG,
+      permissionDecisionReason: key === 'loop' ? t('loop.bound') : key === 'arka' ? t('loop.arka') : LONG,
     },
   };
 }
 
-module.exports = { unbounded, long, decide, LOOP, BOUND, ON_PLAN };
+module.exports = { kopuk, unbounded, long, decide, LOOP, BOUND, ON_PLAN };

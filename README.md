@@ -332,7 +332,7 @@ the pace since the list first appeared, and left out until something is done), w
 a handoff is waiting, open bug logs, and hook errors if any. Test staleness is read from the last edit time in state; git runs at most once every ten seconds. Plain text, no colours or
 measures invented here.
 
-The desktop app does not draw the statusline, so every edit of `.claude/jobs.md` also queues the same bar on the band (`count.js`, PostToolUse), full at the last tick; no tokens. The first such edit of a session also adds one context line: progress is this file, write no percent or bar in replies. Every final reply also ends with that bar (`bant.js`, MessageDisplay, after the shelf link), so it shows where the owner reads; no tokens, off with `bar: false`. Every Stop block ends with one line: fix only what is listed, do not write the reply again.
+The desktop app does not draw the statusline, so every edit of `.claude/jobs.md` also queues the same bar on the band (`count.js`, PostToolUse), full at the last tick; no tokens. The first such edit of a session also adds one context line: progress is this file, write no percent or bar in replies. Every final reply also ends with that bar (`bant.js`, MessageDisplay, after the shelf link), so it shows where the owner reads; no tokens, off with `bar: false`. The band, the reply and the background toast draw it only for a job over five minutes (a minute line estimating more, or a list open that long); a shorter job gets a text status. A line counted in minutes, `(n/m dk)` from `progress.js set <label> n m --dk`, shows the script's own remaining time; otherwise the time is extrapolated from when the open lines last changed, and not at all after three hours. The bar stops at 99% while any line is open, says when a minute estimate is passed, and stays at 99% with "background still running" while all lines are ticked but a background job runs. `progress.js` finds the line by its label up to the first `~` or `·`, so a label whose estimate changes is updated in place. Every Stop block ends with one line: fix only what is listed, do not write the reply again.
 
 It also counts processes the session spawned through a shell that have been running for
 more than thirty minutes: `⏳ 2 processes 40 min`. The count is refreshed by a detached
@@ -358,6 +358,8 @@ Before every `Bash` and `PowerShell` call the hook looks for a wait loop with no
 bound: `until` or `while` around a `sleep`, with no `timeout`, no counter, no deadline.
 Such a loop sits forever when what it waits for never comes. The call is denied with one
 line that says how to bound it; the model picks the bound from the job and runs again.
+A job sent to the background inside the command (a trailing `&`, `nohup`, `setsid`, `disown`; in PowerShell `Start-Job` or `Start-Process` without `-Wait`) is denied with one line: rerun it with `run_in_background`. The harness does not track such a job, so its end wakes nothing; one session left a finished render unseen for four hours. `&&`, `2>&1` and the PowerShell call operator pass.
+
 A bounded wait that sleeps in the foreground with a timeout over three minutes is denied too:
 the owner's messages queue behind it, and one session left a question unanswered for 52
 minutes through five ten-minute polls. The model writes the owner one line, then reruns it

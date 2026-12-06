@@ -337,3 +337,11 @@ Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitm
 - [x] A. Resimdeki çatışma: masaüstü statusline çizmiyor, sahip çubuğu görmek istiyor, kapı ise yanıttaki çubuğu reddediyordu. `bant.js` artık her son yanıtın altına `jobs.md` çubuğunu basar (MessageDisplay, 0 token, `bar: false` kapatır); `dur.cubuk` metni "Core altta çiziyor, istense de yazma" der.
 - [x] B. Çift basılan ret: her Stop bloğu "yalnız listelenenleri düzelt, yanıtı yeniden yazma" satırıyla biter. Bağlantı denetimi oturumun ilk klasörünü (count durumu `cwd`) de kök sayar; kabuk klasör değiştirince sahte ret çıkmaz.
 - [x] C. Haiku'ya basit iş devri incelendi, kurulmadı. Kanıt: `bench/rapor.md` §17–19. Okuma ve özette Haiku doğru ama tasarruf %6–12, 2–3 kat yavaş; maliyetin çoğu Opus'un sabit bağlamı. Log tutmak `log.js` ile deterministik (model yok, en ucuzu); dosya aramak Grep ile 0 model maliyeti; ikisini alt ajana vermek yeni bir bağlam açar ve pahalılaşır. Haiku'nun kanıtlı yeri araya soru (`okuyucu`, 035). Arama alt ajanları zaten `haiku/low` (DECISIONS). Yeniden açmak için yeni bench gerekir.
+
+## AC. Çubuk Tahmini, 5 Dk Eşiği, İzlenmeyen Arka Plan (2026-12-06)
+
+- [x] A. WHG oturumu iletti: tahmin günler önceki başlangıçtan kestiriliyordu (~30 dk kalan iş için "~9 sa 35 dk"). Başlangıç artık açık satırlar (sayaçsız) değişince sıfırlanır, üç saatten eski kestirim gösterilmez; `(n/m dk)` satırı betiğin kalan süresini doğrudan gösterir.
+- [x] B. `progress.js` satırı ilk `~`/`·` işaretine kadarki etiketle bulur; tahmini değişen etiket yeni satır açmaz. `--dk` dakika kipi, `--bitti` kapatır.
+- [x] C. Çubuk yalnız 5 dk'yı aşan işte (bant, yanıt altı, bildirim); kısası yazıyla. `bekle.cubuk` ve `jobs.cubuk` metinleri bu eşiği söyler.
+- [x] D. Log: çubuk %100'de takılı. Açık satır varken en çok %99; tahmin aşılınca "tahmin aşıldı, sürüyor"; işler işaretli ama arka plan sürüyorsa bildirimde %99 "arka plan sürüyor".
+- [x] E. Log: `&` ile atılan iş oturumu uyandırmıyor. `loop.js` sonda `&`, `nohup`, `setsid`, `disown`, `Start-Job`, `-Wait`'siz `Start-Process` komutunu `run_in_background`'a çevirir.

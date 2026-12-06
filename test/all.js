@@ -274,10 +274,10 @@ function testCountThreshold() {
   {
     const jr = fixture();
     fs.mkdirSync(path.join(jr, '.claude'), { recursive: true });
-    fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [ ] b (1/2)\n');
+    fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [ ] b (6/12 dk)\n');
     hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
     const bar = take(cfg, 'jb');
-    ok('a jobs.md edit draws the progress bar on the band', /^Teknesyum Core > ▰+▱+ 75% \(1\/2\)/.test(bar), bar);
+    ok('a jobs.md edit draws the progress bar on the band', /^Teknesyum Core > ▰+▱+ 75% \(1\/2\) ~6 /.test(bar), bar);
     fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [x] b\n');
     hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Edit', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
     const son = take(cfg, 'jb');
@@ -455,10 +455,34 @@ function testContextCue() {
     ok('some even steps show one less, by a fixed hash', tek > 5 && tek < 45 && sl.yuzde({ p: 0.52, n: 1, done: 0 }) === sl.yuzde({ p: 0.52, n: 1, done: 0 }), String(tek));
     ok('odd, zero and full percents are shown as they are', sl.yuzde({ p: 0.51, n: 1, done: 0 }) === 51 && sl.yuzde({ p: 0, n: 1, done: 0 }) === 0 && sl.yuzde({ p: 1, n: 1, done: 1 }) === 100);
     const ikinci = path.join(root, '.claude', 'jobs-abcdef12.md');
-    fs.writeFileSync(ikinci, '- [ ] tek (1/2)\n');
-    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && /\(0\/1\)/.test(sl.bant(root, 'abcdef12-9999')) && /\(1\/4\)/.test(sl.bant(root)), sl.bant(root, 'abcdef12-9999'));
+    fs.writeFileSync(ikinci, '- [ ] tek (1/12 dk)\n');
+    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && /\(0\/1\)/.test(sl.bant(root, 'abcdef12-9999')) && sl.bant(root) === '', sl.bant(root, 'abcdef12-9999'));
+    const lib = require('../core/hooks/lib.js');
+    const ilerF = lib.stateFile('ilerleme-' + lib.safe(path.resolve(path.join(root, '.claude', 'jobs.md')).toLowerCase()));
+    lib.write(ilerF, Object.assign({}, lib.read(ilerF), { ilk: Date.now() - 6 * 60000 }));
+    ok('a job list older than 5 minutes gets the bar', /\(1\/4\)/.test(sl.bant(root)), sl.bant(root));
+    ok('a minute line shows the script estimate, not an extrapolation', /~11 /.test(sl.bant(root, 'abcdef12-9999')), sl.bant(root, 'abcdef12-9999'));
+    fs.writeFileSync(ikinci, '- [ ] tek (14/12 dk)\n');
+    const asan = sl.bant(root, 'abcdef12-9999');
+    ok('an overrun minute line stops at 99 and says so', /99% \(0\/1\)/.test(asan) && /aşıldı|passed/.test(asan), asan);
+    fs.writeFileSync(ikinci, '- [x] tek (12/12 dk)\n');
+    ok('ticked jobs with a background job still running stay at 99', /99% \(1\/1\)/.test(sl.bant(root, 'abcdef12-9999', true)), sl.bant(root, 'abcdef12-9999', true));
     fs.unlinkSync(ikinci);
-    const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pr-'));
+    {
+      const pd = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-prdk-'));
+      const PR = require('../core/scripts/progress.js');
+      PR.set(pd, '', '(1/5) Koşu render ~13 dk · toplam ~31 dk', 2, 13, true);
+      PR.set(pd, '', 'Koşu render ~9 dk · toplam ~20 dk', 4, 13, true);
+      const pj = fs.readFileSync(path.join(pd, '.claude', 'jobs.md'), 'utf8');
+      ok('a job whose label carries a changing estimate is updated in place', pj === '- [ ] Koşu render ~9 dk · toplam ~20 dk (4/13 dk)\n', pj);
+      const loop = require('../core/hooks/loop.js');
+      const red = loop.decide({ tool_name: 'Bash', session_id: 'tk-arka', tool_input: { command: '( ffmpeg -i a b ) > render.log 2>&1 &' } });
+      ok('a job sent to the background with & is denied toward run_in_background', red && red.hookSpecificOutput.permissionDecision === 'deny' && /run_in_background/.test(red.hookSpecificOutput.permissionDecisionReason));
+      ok('the same command with run_in_background passes', loop.decide({ tool_name: 'Bash', tool_input: { command: 'ffmpeg -i a b &', run_in_background: true } }) === null);
+      ok('&& and 2>&1 are not mistaken for it', loop.decide({ tool_name: 'Bash', tool_input: { command: 'a 2>&1 && b' } }) === null);
+      ok('a PowerShell call operator is not mistaken for it', loop.decide({ tool_name: 'PowerShell', tool_input: { command: '& "C:/x.exe" a' } }) === null);
+    }
+    const pr =fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pr-'));
     const P = path.join(__dirname, '..', 'core', 'scripts', 'progress.js');
     spawnSync(process.execPath, [P, 'set', 'kare', '3', '10', '--cwd', pr]);
     spawnSync(process.execPath, [P, 'set', 'kare', '7', '10', '--cwd', pr]);
@@ -504,7 +528,7 @@ function testLanguage(root) {
   const table = JSON.parse(fs.readFileSync(path.join(CORE, 'strings.json'), 'utf8'));
   const keys = Object.keys(table);
   ok('every string has an English original', keys.every((k) => typeof table[k].en === 'string' && table[k].en.length));
-  ok('the table is small', JSON.stringify(table).length < 35000, String(JSON.stringify(table).length));
+  ok('the table is small', JSON.stringify(table).length < 36000, String(JSON.stringify(table).length));
   {
     const MODH = path.join(CORE, 'hooks', 'mod.js');
     const acfg = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-ar-'));
@@ -541,7 +565,7 @@ function testLanguage(root) {
     fs.mkdirSync(path.join(jc, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(jc, '.claude', 'jobs.md'), '- [ ] a\n');
     const je = () => hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jc1', cwd: jc, tool_input: { file_path: path.join(jc, '.claude', 'jobs.md') }, tool_response: {} }, acfg).stdout;
-    ok('the first jobs.md edit says where progress is drawn', /50/.test(je()));
+    ok('the first jobs.md edit says where progress is drawn', /5 (dk|min)/.test(je()));
     ok('only once per session', !/50 h|50-cell/.test(je()));
   }
   const md = require(path.join(CORE, 'hooks', 'mod.js'));
@@ -1435,12 +1459,17 @@ function testJobs() {
     const bos = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     ok('an empty shelf prints nothing', !/later\.md/.test(bos), bos);
     fs.mkdirSync(path.join(raf, '.claude'), { recursive: true });
-    fs.writeFileSync(path.join(raf, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki\n');
+    fs.writeFileSync(path.join(raf, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (2/20 dk)\n');
     const cb = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     const cbMetin = cb ? JSON.parse(cb).hookSpecificOutput.displayContent : '';
     ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ \d+% \(1\/2\)/.test(cbMetin), cbMetin);
     const orta2 = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: false, delta: 'ara' });
     ok('a middle chunk gets no bar', orta2 === '', orta2);
+    const raf2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-kisa-'));
+    fs.mkdirSync(path.join(raf2, '.claude'));
+    fs.writeFileSync(path.join(raf2, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (1/3 dk)\n');
+    const kisa = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-kisa-' + process.pid, cwd: raf2, index: 2, final: true, delta: 'bitti' });
+    ok('a job under 5 minutes gets no bar', !/[▰▱]/.test(kisa), kisa);
     fs.unlinkSync(path.join(raf, '.claude', 'jobs.md'));
     hook(path.join(CORE, 'hooks', 'ust.js'), { hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'j6', cwd, tool_input: { description: 'Ölçüm koşusu', prompt: 'koş' } }, cfg);
     ok('an agent call opens a ledger line', /^- \[ \] ajan: Ölçüm koşusu — /m.test(fs.readFileSync(book, 'utf8')), fs.readFileSync(book, 'utf8'));

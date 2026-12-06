@@ -118,7 +118,7 @@ function tur(sid, id) {
   const is = acik(sid).find((x) => x.id === id);
   if (!is) return '';
   let cubuk = '';
-  try { if (is.cwd) cubuk = require('../scripts/statusline.js').bant(is.cwd, sid); } catch {}
+  try { if (is.cwd) cubuk = require('../scripts/statusline.js').bant(is.cwd, sid, true); } catch {}
   const metin = satir(is) + (cubuk ? ' · ' + cubuk : '');
   bildir('Teknesyum Core · ' + soz().baslik, metin);
   return metin;

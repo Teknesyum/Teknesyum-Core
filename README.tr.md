@@ -327,7 +327,7 @@ Statusline aynı durumu okur: dokunulan dosyalar eklenen ve silinen satırlarla,
 oturumun koştuğu testler ve kaçının düştüğü, bağlam yüzdesi, `.claude/jobs.md` dosyasından çizilen ilerleme çubuğu (elli `▰▱` hücre, her biri %2; çift yüzde sabit bir karmayla kimi zaman bir eksik yazılır, böylece tek sayılar da görünür ve sayı asla geri gitmez; ikinci oturumun `jobs-<sid8>.md` dosyası önce okunur; satır `(n/m)` alt adım taşıyabilir; kalan süre liste ilk görüldüğünden beri ölçülen hızdan, hiçbir şey bitmeden yazılmaz), bekleyen devir var mı, açık
 hata günlükleri, varsa kanca hataları. Test bayatlığı state'teki son düzenleme zamanından okunur; git en çok on saniyede bir çalışır. Düz metin; burada renk ya da ölçü uydurulmaz.
 
-Masaüstü uygulaması statusline çizmez; bu yüzden `.claude/jobs.md` her düzenlendiğinde aynı çubuk banda da düşer (`count.js`, PostToolUse), son işarette dolu; token yok. Oturumdaki ilk düzenleme ayrıca tek bağlam satırı ekler: ilerleme bu dosyadır, yanıta yüzde ya da çubuk yazılmaz. Her son yanıt da aynı çubukla biter (`bant.js`, MessageDisplay, raf bağlantısından sonra); sahip okuduğu yerde görür, token yok, kapatmak: `bar: false`. Her Stop bloğu tek satırla biter: yalnız listelenenleri düzelt, yanıtı yeniden yazma.
+Masaüstü uygulaması statusline çizmez; bu yüzden `.claude/jobs.md` her düzenlendiğinde aynı çubuk banda da düşer (`count.js`, PostToolUse), son işarette dolu; token yok. Oturumdaki ilk düzenleme ayrıca tek bağlam satırı ekler: ilerleme bu dosyadır, yanıta yüzde ya da çubuk yazılmaz. Her son yanıt da aynı çubukla biter (`bant.js`, MessageDisplay, raf bağlantısından sonra); sahip okuduğu yerde görür, token yok, kapatmak: `bar: false`. Bant, yanıt ve arka plan bildirimi çubuğu yalnız beş dakikayı aşan işte çizer (tahmini daha uzun dakika satırı ya da o kadar açık kalan liste); daha kısa işe yazıyla durum yeter. Dakikayla sayılan satır, `progress.js set <etiket> n m --dk` ile `(n/m dk)`, betiğin kendi kalan süresini gösterir; yoksa süre açık satırların son değiştiği andan kestirilir, üç saatten sonra hiç gösterilmez. Açık satır varken çubuk %99'da durur, dakika tahmini aşılınca bunu söyler; bütün satırlar işaretli ama arka plan işi sürüyorsa "arka plan sürüyor" diye %99'da kalır. `progress.js` satırı ilk `~` ya da `·` işaretine kadarki etiketle bulur; tahmini değişen etiket yerinde güncellenir. Her Stop bloğu tek satırla biter: yalnız listelenenleri düzelt, yanıtı yeniden yazma.
 
 Oturumun kabuk üzerinden başlattığı ve otuz dakikadan uzun süredir çalışan süreçleri de
 sayar: `⏳ 2 süreç 40 dk`. Sayımı ayrık bir süreç en çok dakikada bir tazeler, statusline
@@ -354,7 +354,8 @@ tek satırla reddedilir; sınırı model işten seçer ve yeniden koşar. Ön pl
 süre sınırı üç dakikayı aşan sınırlı bekleme de reddedilir: sahibin mesajları onun arkasında
 kuyrukta kalır, bir oturum beş kez on dakikalık yoklamayla bir soruyu 52 dakika cevapsız
 bıraktı. Model sahibe tek satır yazar, sonra `run_in_background` ile yeniden koşar; iş bitince
-uyandırılır. Hiçbir süreç öldürülmez, veri kaybolmaz. Gerisi tek bayt yazılmadan geçer.
+uyandırılır. Hiçbir süreç öldürülmez, veri kaybolmaz. Komutun içinde arka plana atılan iş (sonda `&`, `nohup`, `setsid`, `disown`; PowerShell'de `Start-Job` ya da `-Wait`'siz `Start-Process`) tek satırla reddedilir: `run_in_background` ile yeniden koş. Harness böyle işi izlemez, bitişi hiçbir şeyi uyandırmaz; bir oturum biten render'ı dört saat görmedi. `&&`, `2>&1` ve PowerShell çağrı işleci geçer.
+Gerisi tek bayt yazılmadan geçer.
 
 ### Yasak Liste
 
