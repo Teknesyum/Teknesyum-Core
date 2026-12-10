@@ -497,10 +497,11 @@ function proje(cwd) {
 
 const T0_SURE = 7 * 24 * 3600000;
 
-function yonetici(cwd, sid, sor) {
+function yonetici(cwd, sid, sor, baslik) {
   const dir = kok(cwd);
   if (!dir) return false;
   const f = stateFile('t0-' + crypto.createHash('sha1').update(path.resolve(dir).toLowerCase()).digest('hex').slice(0, 12));
+  if (/\sT0$/.test(baslik || '')) { write(f, { sid, at: Date.now() }); return true; }
   const s = read(f);
   const bos = !s || !s.sid || Date.now() - (s.at || 0) > T0_SURE;
   if (s && s.sid === sid) { write(f, { sid, at: Date.now() }); return true; }
@@ -527,6 +528,7 @@ function ad(j, prompt, m) {
   const f = stateFile('ad-' + String(j.session_id || 'none'));
   const s = read(f);
   const cwd = j.cwd || process.cwd();
+  if (j.session_title) yonetici(cwd, j.session_id, false, j.session_title);
   if (s) {
     yonetici(cwd, j.session_id, false);
     if (!s.title || s.fixed || !j.session_title || j.session_title === s.title || Date.now() - s.at > 3600000) return '';
