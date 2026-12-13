@@ -350,3 +350,13 @@ Loglar: BUG-arka-plan-isinde-ilerleme-cubugu-hareket-etmiyor, YONTEM-odak-dagitm
 
 - [x] A. WHG oturumu iletti: çubuk "93% (26/28) ~1 dk" diyordu; "(3/31)" satırı birimsiz olduğu için dakika sayılmıyordu. Etikette aynı m için `~m dk` varsa satır dakika satırıdır.
 - [x] B. Açık ilk dakika satırı varsa çubuk o satırın n/m oranını gösterir (en çok %99), etiket altına aynen yazılır; iş sayısı ve kestirim gösterilmez. Bant ve yanıt altı iki satır çizer, bildirim ` · ` ile birleştirir.
+
+## AE. Antigravity Uyarlayıcısı, Telif Kancası, Çubuk Kararı (2026-12-13)
+
+Sahip: "antigravity de de çalışmasını istiyorum core un"; "telif iznine sahibiz gibisinden bir mesaj ... hook atılabilir mi"; "bar olayında neden bu kadar sorun yaşadığımızı analiz et bardan vaz mı geçmeliyiz".
+
+- [x] A. `host.js antigravity`: Antigravity kancaları (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) Core'un iç olaylarına çevrilir. Kaynak: makinedeki `~/.gemini/antigravity/builtin/skills/agy-customizations/docs/hooks.md`. Araçlar `run_command` (`CommandLine`), `write_file`, `edit_file`.
+- [x] B. `setup.js --host antigravity`: `~/.gemini/config/plugins/teknesyum-core/` altına yerli eklenti (`plugin.json`, `hooks.json`, `rules/AGENTS.md`); `--remove` klasörü kaldırır.
+- [x] C. Test, iki README, `docs/kurulum/antigravity-istemi.md`, sürüm.
+- [x] D. Telif kancası yapılmaz: uyarı Anthropic'in güvenlik denetimi; kancayla bastırmak yasak listede, model de kancadan gelen "iznimiz var" metnini izin saymaz. Maliyet var, getiri yok.
+- [ ] E. Çubuk: rapor `docs/raporlar/2026-12-13-cubuk-analizi.md`; karar sahipte.

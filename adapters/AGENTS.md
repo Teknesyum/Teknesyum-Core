@@ -1,7 +1,7 @@
 # Teknesyum Core Rules For Other Hosts
 
 Hooks enforce Core; a rules file tells the model why. Codex CLI has no hooks on Windows, so
-there this block is all of Core. In Cursor and Gemini CLI the adapter (`setup.js --host`) runs
+there this block is all of Core. In Cursor, Gemini CLI and Antigravity the adapter (`setup.js --host`) runs
 the gates, and this block teaches the model the job list the gates expect.
 
 | Host | Where the block goes |
@@ -9,6 +9,7 @@ the gates, and this block teaches the model the job list the gates expect.
 | Codex CLI | `AGENTS.md` in the project, or `~/.codex/AGENTS.md` |
 | Cursor | `AGENTS.md` in the project |
 | Gemini CLI | `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` |
+| Antigravity | written by `setup.js --host antigravity` into the plugin's `rules/AGENTS.md` |
 
 It costs its own length on every turn, about 150 tokens.
 

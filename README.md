@@ -222,6 +222,7 @@ next session start.
 | Claude Code extension in Cursor or VS Code | Plugins and hooks are shared with the CLI; the statusline is not shown there. |
 | Cursor's own agent | Denylist, loop bound, count, job and evidence gates (one follow-up each turn), handoff. The banner shows on a denied command. Marks and the job hand-back need a context channel Cursor's prompt hook does not have. |
 | Gemini CLI | Everything but the statusline: banner through `systemMessage`, marks, denylist, gates, handoff. Run live on 0.58.0. |
+| Antigravity | Denylist, counting, job and evidence gates, the session-start line, open jobs back on the next prompt; installed as a native plugin with its rules block. Not yet run live in the IDE. |
 | OpenAI Codex CLI | Rules only, from [adapters/AGENTS.md](adapters/AGENTS.md); its hooks are experimental and absent on Windows (v0.114). |
 
 Cursor and Gemini need only Node.js and a copy of Core; Claude Code is not required. Wire
@@ -235,7 +236,7 @@ git clone --depth 1 --branch v0.91.0 https://github.com/Teknesyum/Teknesyum-Core
 node "$HOME/Teknesyum-Core/core/scripts/setup.js" --host cursor
 ```
 
-Both lines run as they are in bash and in PowerShell. Use `--host gemini` for Gemini CLI,
+Both lines run as they are in bash and in PowerShell. Use `--host gemini` for Gemini CLI, `--host antigravity` for Antigravity (it writes `~/.gemini/config/plugins/teknesyum-core/` with the rules block included, so nothing needs pasting),
 and add `--remove` to take the entries out again. Restart
 the host afterwards. Then paste the block from [adapters/AGENTS.md](adapters/AGENTS.md) into
 the project's `AGENTS.md` (Cursor) or `GEMINI.md` (Gemini), so the model knows the job list
@@ -485,12 +486,13 @@ flowchart LR
   CC["Claude Code<br/>hooks.json"] --> H["count · mod · yasak<br/>loop · dur · handoff"]
   CU["Cursor agent<br/>~/.cursor/hooks.json"] --> A["host.js<br/>adapter"]
   GE["Gemini CLI<br/>~/.gemini/settings.json"] --> A
+  AG["Antigravity<br/>~/.gemini/config/plugins"] --> A
   A --> H
   CX["Codex CLI"] -.-> R["adapters/AGENTS.md<br/>rules only"]
 ```
 
 `setup.js --host cursor` or `--host gemini` wires only its own entries, keeps everything else
-in the file, and `--remove` takes them out again. Codex CLI has no hooks on Windows yet, so it
+in the file, and `--remove` takes them out again. `--host antigravity` owns its whole plugin folder, so `--remove` deletes that folder. Antigravity hook output cannot add context after a tool, so what a tool step would have said is carried into the next model call. Codex CLI has no hooks on Windows yet, so it
 gets the rules as text. Gemini was run live on 0.58.0: a hard reset denied, the banner shown,
 the job gate holding the turn once ([log](docs/raporlar/gemini-canli-deneme.md)).
 
@@ -507,7 +509,7 @@ the job gate holding the turn once ([log](docs/raporlar/gemini-canli-deneme.md))
 | `scripts/manset.js` | Checks a Markdown report: every number in prose must appear in the same section's table or list. |
 | `scripts/gozcu.js` | A pass-through proxy for measuring: point a session at it with `ANTHROPIC_BASE_URL=http://127.0.0.1:8790`. Each `/messages` call adds one line to `~/.claude/teknesyum/gozcu/<day>.jsonl`: model, system/tools/messages bytes, a hash of the system and tools prefix (a change means the cache was broken), usage, time to first byte and total time. Headers and message text are never written. `--upstream` chains it in front of another proxy. Not started by any hook. |
 | `scripts/scaffold.js` | License, signature block, language link: fixed texts the model never types. |
-| `scripts/setup.js` | Machine setup: language, chime, private repository, projects folder. The statusline runs a copy of `bridge.js` in `~/.claude/teknesyum/`, so pruning old plugin versions never breaks it. `--host cursor\|gemini` wires the adapter into that host, `--remove` takes it out. |
+| `scripts/setup.js` | Machine setup: language, chime, private repository, projects folder. The statusline runs a copy of `bridge.js` in `~/.claude/teknesyum/`, so pruning old plugin versions never breaks it. `--host cursor\|gemini\|antigravity` wires the adapter into that host, `--remove` takes it out. |
 | `scripts/doctor.js` | Eight checks: node, git, version, hooks, statusline, cache, map, logs. `cache` compares the repo's hooks, scripts and strings with the installed plugin and names every file that is not live yet. |
 | `scripts/scan.js` | Eight read-only checks on the project itself: license surfaces, plan against the five-file threshold, handoff holes, documents against the version, test script, `trash/` references, stray temporary files against `tmp/`, map. Nothing written, no model, nothing into context; the profile only widens the document set. |
 | `scripts/hatirla.js` | Memory check: `topla [--gun N]` writes every past request, whole, with its evidence - the closing reply, the commits made before the next request, the open job lines of `trash/jobs-*`, `.claude/jobs.md` and `docs/plan.md` - into pages of about 40k characters under `tmp/gecmis-N.md`, newest first, a repeated request kept once. The whole commit list of the period goes to `tmp/gecmis-commitler.md`. It prints only an index; every page goes to sonnet by path, in parallel groups of four with one merger. Each request is split into its asks and each ask is checked against the closings and commits of that and every later request. `record --ajan <agentId>` files the report as `tmp/hatirlatici.md` - per request what I said, then `[x]` done, `[ ]` not done, `[!]` awaiting decision, `[?]` unclear - and puts everything not fully done on screen at no token cost; a second record replaces the first on screen. Temporary files live in `tmp/`, which stays out of git. |

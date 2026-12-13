@@ -253,9 +253,37 @@ function hostFile(p) {
   return s;
 }
 
+function wireAntigravity(home, remove) {
+  const dir = path.join(home, '.gemini', 'config', 'plugins', 'teknesyum-core');
+  if (remove) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return dir.replace(/\\/g, '/');
+  }
+  const script = path.join(pluginDir(), 'hooks', 'host.js').replace(/\\/g, '/');
+  const cmd = (ev) => ({ type: 'command', command: 'node "' + script + '" antigravity ' + ev, timeout: 10 });
+  const hooks = {
+    'teknesyum-core': {
+      SessionStart: [cmd('SessionStart')],
+      PreInvocation: [cmd('PreInvocation')],
+      PreToolUse: [{ matcher: 'run_command', hooks: [cmd('PreToolUse')] }],
+      PostToolUse: [{ matcher: 'run_command|write_file|edit_file|replace_file_content|write_to_file', hooks: [cmd('PostToolUse')] }],
+      Stop: [cmd('Stop')],
+    },
+  };
+  fs.mkdirSync(path.join(dir, 'rules'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ name: 'teknesyum-core', author: 'Teknesyum', repository: 'https://github.com/Teknesyum/Teknesyum-Core' }, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'hooks.json'), JSON.stringify(hooks, null, 2) + '\n', 'utf8');
+  try {
+    const block = /```\r?\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(pluginDir(), '..', 'adapters', 'AGENTS.md'), 'utf8'));
+    if (block) fs.writeFileSync(path.join(dir, 'rules', 'AGENTS.md'), block[1], 'utf8');
+  } catch {}
+  return dir.replace(/\\/g, '/');
+}
+
 function wireHost(host, home, remove) {
+  if (host === 'antigravity') return wireAntigravity(home, remove);
   const spec = HOSTS[host];
-  if (!spec) throw new Error('unknown host: ' + host + ' (cursor or gemini)');
+  if (!spec) throw new Error('unknown host: ' + host + ' (cursor, gemini or antigravity)');
   const script = path.join(pluginDir(), 'hooks', 'host.js').replace(/\\/g, '/');
   const mine = (c) => new RegExp('host\\.js"?\\s+' + host + '\\s').test(String(c || ''));
   const cmd = (ev) => 'node "' + script + '" ' + host + ' ' + ev;

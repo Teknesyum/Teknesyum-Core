@@ -97,7 +97,68 @@ function gemini(ev, raw) {
   return lines.length ? { ...(out || {}), systemMessage: lines.join('\n') } : out;
 }
 
-const HOSTS = { cursor, gemini };
+const AGY_SHELL = /^run_command$/;
+const AGY_WRITE = /^(write_file|edit_file|replace_file_content|write_to_file)$/;
+
+function arg(v) {
+  const s = String(v == null ? '' : v);
+  if (/^".*"$/s.test(s)) try { return String(JSON.parse(s)); } catch {}
+  return s;
+}
+
+function antigravity(ev, raw) {
+  const lib = require('./lib.js');
+  const session = String(raw.conversationId || 'none');
+  const cwd = raw.cwd || (Array.isArray(raw.workspacePaths) && raw.workspacePaths[0]) || process.cwd();
+  const base = { session_id: session, cwd, transcript_path: raw.transcriptPath || '' };
+  const call = raw.toolCall || {};
+  const a = call.args || {};
+  const pend = lib.stateFile('agy-' + lib.safe(session));
+  const keep = (ctx) => {
+    if (!ctx) return;
+    const st = lib.read(pend) || {};
+    lib.write(pend, { ...st, ctx: (st.ctx ? st.ctx + '\n\n' : '') + ctx });
+  };
+  const steps = (ctx) => {
+    const out = [];
+    if (ctx) out.push({ systemMessage: { systemMessage: ctx } });
+    const lines = drain(session);
+    if (lines.length) out.push({ systemMessage: { systemMessage: '', metadata: { user_markdown: lines.map((l) => '`' + String(l).replace(/`/g, "'") + '`').join('  \n') } } });
+    return out.length ? { injectSteps: out } : {};
+  };
+  if (ev === 'SessionStart') return steps(context(load('count').handle({ ...base, hook_event_name: 'SessionStart', source: 'startup' })));
+  if (ev === 'PreInvocation') {
+    const st = lib.read(pend) || {};
+    const prompt = String(raw.lastUserInput || '');
+    let ctx = st.ctx || '';
+    if (prompt && prompt !== st.prompt) ctx = [ctx, context(load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt }))].filter(Boolean).join('\n\n');
+    lib.write(pend, { prompt: prompt || st.prompt || '' });
+    return steps(ctx);
+  }
+  if (ev === 'PreToolUse') {
+    if (!AGY_SHELL.test(call.name || '')) return {};
+    const d = guard({ ...base, tool_input: { command: arg(a.CommandLine) } });
+    return d ? { decision: 'deny', reason: why(d) } : {};
+  }
+  if (ev === 'PostToolUse') {
+    if (AGY_SHELL.test(call.name || '')) {
+      keep(context(load('count').handle({ ...base, hook_event_name: raw.error ? 'PostToolUseFailure' : 'PostToolUse', tool_name: 'Bash', tool_input: { command: arg(a.CommandLine) }, tool_response: { stdout: raw.error ? String(raw.error) : 'exit 0' } })));
+    } else if (AGY_WRITE.test(call.name || '')) {
+      const file = arg(a.Path || a.TargetFile || a.AbsolutePath || a.file_path);
+      if (file) keep(context(load('count').handle({ ...base, hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: file } })));
+    }
+    return {};
+  }
+  if (ev === 'Stop') {
+    load('count').handle({ ...base, hook_event_name: 'Stop' });
+    if (raw.terminationReason && raw.terminationReason !== 'NO_TOOL_CALL') return {};
+    const d = load('dur').decide({ ...base, hook_event_name: 'Stop', stop_hook_active: !!raw.continuationActive });
+    return d ? { decision: 'continue', reason: d.reason } : {};
+  }
+  return {};
+}
+
+const HOSTS = { cursor, gemini, antigravity };
 
 function run(host, ev, raw) {
   const fn = HOSTS[host];
@@ -110,4 +171,4 @@ if (require.main === module) {
   main((j) => run(host, ev, j), { log: 'host.js ' + host + ' ' + ev, empty: '{}' });
 }
 
-module.exports = { run, cursor, gemini, HOSTS };
+module.exports = { run, cursor, gemini, antigravity, HOSTS };

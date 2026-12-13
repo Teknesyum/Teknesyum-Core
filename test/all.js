@@ -992,8 +992,9 @@ function testNotice() {
   ok('bant.js is wired to MessageDisplay', /bant\.js/.test(JSON.stringify(wired.hooks.MessageDisplay || '')));
   const hooks = fs.readdirSync(path.join(CORE, 'hooks')).filter((f) => f.endsWith('.js') && f !== 'host.js').map((f) => fs.readFileSync(path.join(CORE, 'hooks', f), 'utf8'));
   ok('no Claude hook writes systemMessage', !hooks.some((s) => /systemMessage/.test(s)));
+  const agyFn = /function antigravity[\s\S]*?\n}\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
   const gem = /function gemini[\s\S]*?\n}\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
-  ok('host.js writes systemMessage only for gemini, where it never reaches the model', (fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8').match(/systemMessage/g) || []).length === (gem.match(/systemMessage/g) || []).length);
+  ok('host.js writes systemMessage only for gemini, where it never reaches the model', (fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8').match(/systemMessage/g) || []).length === (gem.match(/systemMessage/g) || []).length + (agyFn.match(/systemMessage/g) || []).length);
   sweep(cfg);
 }
 
@@ -1541,6 +1542,24 @@ function testHosts() {
     gem('AfterTool', { tool_name: 'run_shell_command', tool_input: { command: 'npm test' }, tool_response: { llmContent: '3 passed' } });
     ok('gemini: a test run is recorded', stateOf(cfg, 'g1').tests.some((r) => r.cmd === 'npm test' && r.ok === true), JSON.stringify(stateOf(cfg, 'g1').tests));
 
+    const agy = (ev, extra) => host.run('antigravity', ev, { conversationId: 'a1', cwd, workspacePaths: [cwd], hookEventName: ev, ...extra });
+    const aOpen = agy('SessionStart', {});
+    ok('antigravity: the session start goes in as a system message', aOpen.injectSteps && aOpen.injectSteps.some((x) => x.systemMessage && x.systemMessage.metadata && /Teknesyum Core > v\d/.test(x.systemMessage.metadata.user_markdown)), JSON.stringify(aOpen));
+    const aDeny = agy('PreToolUse', { toolCall: { name: 'run_command', args: { CommandLine: '"git push --force origin main"' } } });
+    ok('antigravity: a force push is denied with the reason', aDeny.decision === 'deny' && aDeny.reason && !/Teknesyum Core/.test(aDeny.reason), JSON.stringify(aDeny));
+    ok('antigravity: other tools and safe commands get no decision', !agy('PreToolUse', { toolCall: { name: 'read_file', args: {} } }).decision && !agy('PreToolUse', { toolCall: { name: 'run_command', args: { CommandLine: 'ls' } } }).decision);
+    agy('PreInvocation', { lastUserInput: 'a yap\nb yap' });
+    const aStop = agy('Stop', { terminationReason: 'NO_TOOL_CALL', continuationActive: false });
+    ok('antigravity: the job gate keeps the turn going', aStop.decision === 'continue' && /jobs/.test(aStop.reason), JSON.stringify(aStop));
+    ok('antigravity: never twice in a row', !agy('Stop', { terminationReason: 'NO_TOOL_CALL', continuationActive: true }).decision);
+    ok('antigravity: a cancelled turn is never pushed on', !agy('Stop', { terminationReason: 'USER_CANCELED' }).decision);
+    agy('PostToolUse', { toolCall: { name: 'run_command', args: { CommandLine: 'npm test' } } });
+    ok('antigravity: a test run is recorded', stateOf(cfg, 'a1').tests.some((t) => t.cmd === 'npm test' && t.ok === true), JSON.stringify(stateOf(cfg, 'a1').tests));
+    fs.writeFileSync(list, '- [x] a yap\n- [ ] b yap');
+    const aBack = agy('PreInvocation', { lastUserInput: 'devam' });
+    ok('antigravity: open jobs come back on the next prompt', (aBack.injectSteps || []).some((x) => /b yap/.test(x.systemMessage.systemMessage)), JSON.stringify(aBack));
+    ok('antigravity: the same prompt is not handled twice', !(agy('PreInvocation', { lastUserInput: 'devam' }).injectSteps || []).some((x) => /b yap/.test(x.systemMessage.systemMessage)));
+
     fs.writeFileSync(list, '- [ ] kalsın');
     ok('a task notification does not take the job list away', mod.handle({ hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n- a\n- b', cwd }) === '' && fs.existsSync(list));
 
@@ -1568,6 +1587,11 @@ function testHosts() {
     ok('gemini wiring is idempotent and keeps settings and foreign hooks', gs.theme === 'x' && gs.hooks.BeforeTool.length === 2 && gs.hooks.BeforeTool[1].matcher === 'run_shell_command' && gs.hooks.AfterAgent.length === 1, JSON.stringify(gs));
     setup.wireHost('gemini', hh, true);
     const gr = JSON.parse(fs.readFileSync(path.join(hh, '.gemini', 'settings.json'), 'utf8'));
+    const ad = setup.wireHost('antigravity', hh);
+    const ah = JSON.parse(fs.readFileSync(path.join(ad, 'hooks.json'), 'utf8'))['teknesyum-core'];
+    ok('antigravity wiring writes a native plugin', fs.existsSync(path.join(ad, 'plugin.json')) && /host\.js" antigravity Stop$/.test(ah.Stop[0].command) && ah.PreToolUse[0].matcher === 'run_command', JSON.stringify(ah));
+    setup.wireHost('antigravity', hh, true);
+    ok('antigravity removal takes the plugin away', !fs.existsSync(ad));
     ok('gemini removal takes only ours', gr.hooks.BeforeTool.length === 1 && !gr.hooks.AfterAgent, JSON.stringify(gr));
     sweep(hh);
   } finally {

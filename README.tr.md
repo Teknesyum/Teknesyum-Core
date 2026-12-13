@@ -222,6 +222,7 @@ başında geçerli olur.
 | Cursor ya da VS Code içinde Claude Code eklentisi | Eklentiler ve kancalar CLI ile ortak; statusline orada görünmez. |
 | Cursor'un kendi ajanı | Yasak liste, döngü sınırı, sayım, iş ve kanıt kapıları (tur başına bir takip mesajı), devir. Banner reddedilen komutta görünür. İşaretler ve iş geri verme, Cursor'un istem kancasında olmayan bir bağlam kanalı ister. |
 | Gemini CLI | Statusline dışında hepsi: `systemMessage` ile banner, işaretler, yasak liste, kapılar, devir. 0.58.0 üstünde canlı koşuldu. |
+| Antigravity | Yasak liste, sayım, iş ve kanıt kapıları, oturum açılış satırı, açık işlerin bir sonraki istemde geri gelmesi; kural bloğuyla birlikte yerli eklenti olarak kurulur. IDE'de henüz canlı koşulmadı. |
 | OpenAI Codex CLI | Yalnız kural, [adapters/AGENTS.md](adapters/AGENTS.md)'den; kancaları deneysel ve Windows'ta yok (v0.114). |
 
 Cursor ve Gemini için yalnız Node.js ve Core'un bir kopyası gerekir; Claude Code şart değil.
@@ -235,7 +236,7 @@ git clone --depth 1 --branch v0.91.0 https://github.com/Teknesyum/Teknesyum-Core
 node "$HOME/Teknesyum-Core/core/scripts/setup.js" --host cursor
 ```
 
-İki satır da bash'te ve PowerShell'de olduğu gibi koşar. Gemini CLI için `--host gemini`,
+İki satır da bash'te ve PowerShell'de olduğu gibi koşar. Gemini CLI için `--host gemini`, Antigravity için `--host antigravity` (kural bloğu dahil `~/.gemini/config/plugins/teknesyum-core/` yazar, yapıştırılacak bir şey kalmaz),
 girdileri geri çıkarmak için `--remove` ekleyin. Sonra hostu yeniden başlatın. Ardından
 [adapters/AGENTS.md](adapters/AGENTS.md)'deki bloğu projenin `AGENTS.md` (Cursor) ya da
 `GEMINI.md` (Gemini) dosyasına yapıştırın; model kapının istediği iş listesini böyle bilir.
@@ -473,12 +474,13 @@ flowchart LR
   CC["Claude Code<br/>hooks.json"] --> H["count · mod · yasak<br/>loop · dur · handoff"]
   CU["Cursor ajanı<br/>~/.cursor/hooks.json"] --> A["host.js<br/>adaptör"]
   GE["Gemini CLI<br/>~/.gemini/settings.json"] --> A
+  AG["Antigravity<br/>~/.gemini/config/plugins"] --> A
   A --> H
   CX["Codex CLI"] -.-> R["adapters/AGENTS.md<br/>yalnız kural"]
 ```
 
 `setup.js --host cursor` ya da `--host gemini` yalnız kendi girdilerini bağlar, dosyadaki
-başka her şeyi korur; `--remove` onları geri çıkarır. Codex CLI'nin Windows'ta henüz kancası
+başka her şeyi korur; `--remove` onları geri çıkarır. `--host antigravity` eklenti klasörünün tamamı Core'undur, `--remove` klasörü siler. Antigravity kancası araç adımından sonra bağlam ekleyemez; aracın söyleyeceği bir sonraki model çağrısına taşınır. Codex CLI'nin Windows'ta henüz kancası
 yok, kuralları metin olarak alıyor. Gemini 0.58.0 üstünde canlı koşuldu: hard reset reddedildi,
 banner göründü, iş kapısı turu bir kez tuttu ([kayıt](docs/raporlar/gemini-canli-deneme.md)).
 
@@ -495,7 +497,7 @@ banner göründü, iş kapısı turu bir kez tuttu ([kayıt](docs/raporlar/gemin
 | `scripts/manset.js` | Markdown raporu denetler: düzyazıdaki her sayı aynı bölümün tablosunda ya da listesinde bulunmalı. |
 | `scripts/gozcu.js` | Ölçüm için araya giren proxy: oturumu `ANTHROPIC_BASE_URL=http://127.0.0.1:8790` ile ona yönlendirin. Her `/messages` çağrısı `~/.claude/teknesyum/gozcu/<gün>.jsonl` dosyasına bir satır ekler: model, system/tools/messages baytı, system ve tools önekinin özeti (değişirse önbellek kırılmıştır), usage, ilk bayt süresi ve toplam süre. Başlıklar ve mesaj metni hiç yazılmaz. `--upstream` onu başka bir proxy önüne zincirler. Hiçbir kanca başlatmaz. |
 | `scripts/scaffold.js` | Lisans, imza bloğu, dil linki: modelin asla yazmadığı sabit metinler. |
-| `scripts/setup.js` | Makine ayarı: dil, zil, özel depo, projeler klasörü. Statusline `~/.claude/teknesyum/` altındaki `bridge.js` kopyasını koşar; eski eklenti sürümlerinin budanması onu kırmaz. `--host cursor\|gemini` adaptörü o hosta bağlar, `--remove` çıkarır. |
+| `scripts/setup.js` | Makine ayarı: dil, zil, özel depo, projeler klasörü. Statusline `~/.claude/teknesyum/` altındaki `bridge.js` kopyasını koşar; eski eklenti sürümlerinin budanması onu kırmaz. `--host cursor\|gemini\|antigravity` adaptörü o hosta bağlar, `--remove` çıkarır. |
 | `scripts/doctor.js` | Sekiz kontrol: node, git, sürüm, kancalar, statusline, önbellek, harita, günlükler. `cache` deponun kancalarını, betiklerini ve metinlerini kurulu eklentiyle karşılaştırır, henüz canlı olmayan her dosyayı adıyla basar. |
 | `scripts/scan.js` | Projenin kendisine sekiz salt okunur kontrol: lisans yüzeyleri, beş dosya eşiğine karşı plan, devir boşlukları, sürüme karşı belgeler, test betiği, `trash/` atıfları, `tmp/` dışında kalmış geçici dosyalar, harita. Yazmaz, model çağırmaz, bağlama taşımaz; profil yalnız belge kümesini genişletir. |
 | `scripts/hatirla.js` | Bellek taraması: `topla [--gun N]` geçmiş her isteği kesmeden kanıtıyla — kapanış cevabı, sonraki isteğe kadarki commit'ler, `trash/jobs-*`, `.claude/jobs.md` ve `docs/plan.md` açık satırları — yaklaşık 40 bin karakterlik `tmp/gecmis-N.md` sayfalarına yeniden eskiye yazar, tekrarlanan istek bir kez. Dönemin bütün commit listesi `tmp/gecmis-commitler.md` dosyasına gider. Yalnız dizin basar; her sayfa sonnet'e yoluyla, 4'erli paralel gruplar ve tek birleştiriciyle gider. Her istek maddelerine bölünür, her madde o isteğin ve sonraki bütün isteklerin kapanışı ve commit'leriyle sınanır. `record --ajan <agentId>` raporu `tmp/hatirlatici.md` olarak dosyalar — istek başına ne dedim, sonra `[x]` yapıldı, `[ ]` yapılmadı, `[!]` kararını bekliyor, `[?]` belirsiz — ve tam bitmemiş olanların hepsini 0 tokenle ekrana basar; ikinci kayıt ekrandaki ilkinin yerine geçer. Geçici dosyalar `tmp/` altında durur, git'e girmez. |
