@@ -359,4 +359,4 @@ Sahip: "antigravity de de çalışmasını istiyorum core un"; "telif iznine sah
 - [x] B. `setup.js --host antigravity`: `~/.gemini/config/plugins/teknesyum-core/` altına yerli eklenti (`plugin.json`, `hooks.json`, `rules/AGENTS.md`); `--remove` klasörü kaldırır.
 - [x] C. Test, iki README, `docs/kurulum/antigravity-istemi.md`, sürüm.
 - [x] D. Telif kancası yapılmaz: uyarı Anthropic'in güvenlik denetimi; kancayla bastırmak yasak listede, model de kancadan gelen "iznimiz var" metnini izin saymaz. Maliyet var, getiri yok.
-- [ ] E. Çubuk: rapor `docs/raporlar/2026-12-13-cubuk-analizi.md`; karar sahipte.
+- [x] E. Çubuk: rapor `docs/raporlar/2026-12-13-cubuk-analizi.md`; sahip 2026-12-13: "Şimdilik kalsın", daraltma yapılmadı.
