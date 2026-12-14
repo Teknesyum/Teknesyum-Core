@@ -531,14 +531,31 @@ function ad(j, prompt, m) {
   if (j.session_title) yonetici(cwd, j.session_id, false, j.session_title);
   if (s) {
     yonetici(cwd, j.session_id, false);
-    if (!s.title || s.fixed || !j.session_title || j.session_title === s.title || Date.now() - s.at > 3600000) return '';
-    write(f, { ...s, fixed: true });
-    return s.title;
+    if (s.title && !s.fixed && j.session_title && j.session_title !== s.title && Date.now() - s.at <= 3600000) {
+      write(f, { ...s, fixed: true });
+      return s.title;
+    }
+    return kayma(f, s, j.session_title || s.title, prompt, m);
   }
   if (m || j.session_title) return '';
   const k = yonetici(cwd, j.session_id, true) ? 'T0' : konu(prompt);
   const title = !k ? '' : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
   write(f, { at: Date.now(), title });
+  return title;
+}
+
+function kayma(f, s, now, prompt, m) {
+  if (m || !now || !now.startsWith('--- ') || / T0$/.test(now) || now === HAZIR) return '';
+  const k = konu(prompt);
+  if (String(prompt).trim().length < 40 || k.split(' ').length < 2) return '';
+  const ps = new Set(stems(prompt));
+  if (stems(now).some((x) => ps.has(x))) {
+    if (s.aday) write(f, { ...s, aday: '' });
+    return '';
+  }
+  if (!s.aday) { write(f, { ...s, aday: k }); return ''; }
+  const title = '--- ' + s.aday;
+  write(f, { at: Date.now(), title, fixed: true });
   return title;
 }
 

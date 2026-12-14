@@ -602,6 +602,15 @@ function testLanguage(root) {
   const t0 = md.ad({ session_id: 'ad-t0-' + Date.now(), cwd: repo }, 'ilk iş', null);
   ok('the first session in a project is its T0', t0 === '--- ' + path.basename(repo) + ' T0', t0);
   ok('the T0 keeps its seat', md.yonetici(repo, t0 && 'x', true) === false);
+  const ks = 'kayma-' + Date.now();
+  const k1 = md.ad({ session_id: ks, cwd: repo }, 'tmp yoluna açtığım projeleri listele', null);
+  const kj = (p) => md.ad({ session_id: ks, cwd: repo, session_title: k1 }, p, null);
+  const same = kj('açtığım projelerin listesine bir tane daha ekle lütfen hemen');
+  const short = kj('tamam devam');
+  const d1 = kj('poco telefonuna evolution güncellemesi kurmak istiyorum nasıl yaparım');
+  const d2 = kj('kenar dokunma sorunu da var ekranın sağ tarafı tepki vermiyor');
+  ok('the title follows a lasting change of topic', k1 === '--- Tmp Yoluna Açtığım Projeleri' && !same && !short && !d1 && d2 === '--- Poco Telefonuna Evolution', [k1, same, short, d1, d2].join(' | '));
+  ok('a hand-set title is left alone', md.ad({ session_id: ks, cwd: repo, session_title: 'Benim Adım' }, 'bambaşka bir konu hakkında uzun bir soru soruyorum şimdi', null) === '' && md.ad({ session_id: ks, cwd: repo, session_title: 'Benim Adım' }, 'yine bambaşka ikinci bir konu hakkında uzun bir soru', null) === '');
   fs.writeFileSync(path.join(repo, 'README.md'), '# QuizLoop\n');
   ok('the project is spelled as its README title', md.proje(path.join(repo, 'src')) === 'QuizLoop');
   fs.unlinkSync(path.join(repo, 'README.md'));
