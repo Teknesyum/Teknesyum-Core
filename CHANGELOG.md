@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.92.1
+
+- Session title follows the work: a --- <Topic> title moves to the new topic after two substantial prompts in a row share no word with it
+
 ## v0.92.0
 
 - Antigravity adapter: setup.js --host antigravity writes a native plugin (hooks.json and rules block) under ~/.gemini/config/plugins; denylist, counting, job and evidence gates run through host.js
