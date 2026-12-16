@@ -19,6 +19,7 @@ const RULES = [
   ['yasak.hist', /\bgit\s+reset\b[^\n]*--hard\b/],
   ['yasak.hist', /\bgit\s+clean\b[^\n]*-\w*[dfx]/],
   ['yasak.hist', /\bgit\s+branch\b[^\n]*\s-D\b/],
+  ['yasak.wip', /\bgit\s+(checkout|restore)\b(?![^\n;|&]*--staged\b)(?:\s+-[^\s-]\S*|\s+--(?:source|worktree)\S*)*(?:(?:\s+[^\s.:-]\S*)?\s+--)?\s+(\.|:\/)(?=$|[\s;&|"')])/],
   ['yasak.gone', /\bgh\s+(repo|release)\s+delete\b/],
   ['yasak.gone', /\bgit\s+push\b[^\n]*\s:\S/],
   ['yasak.new', /\bgh\s+repo\s+(create|fork)\b/],
@@ -114,7 +115,7 @@ function gate(cmd, cwd) {
   }
 }
 
-const ASKED = new Set(['yasak.hist', 'yasak.gone', 'yasak.temp', 'yasak.new']);
+const ASKED = new Set(['yasak.wip', 'yasak.hist', 'yasak.gone', 'yasak.temp', 'yasak.new']);
 const YES = /(^|[^\p{L}])(evet|onay\p{L}*|sil\p{L}*|kaldır\p{L}*|yes|approved?)(?=$|[^\p{L}])/iu;
 
 const OPEN = /(^|[^\p{L}])(depo|repo)\p{L}*(['’]\p{L}+)?\s+(?:\S+\s+){0,3}?(aç|açar\p{L}*|açabilir\p{L}*|açın|açalım|oluştur\p{L}*|yarat\p{L}*)(?=$|[^\p{L}])|\b(create|open|make)\s+(?:\S+\s+){0,3}?repo(sitory)?\b|(^|[^\p{L}])github\p{L}*(['’]\p{L}+)?\s+(?:\S+\s+){0,2}?(at|yükle|koy|gönder|çıkar)(?=$|[^\p{L}])/iu;
