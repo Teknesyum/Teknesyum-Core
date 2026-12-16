@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.92.2
+
+- Denylist: a whole-tree git checkout/restore that drops uncommitted work is denied until the owner says yes; one path or --staged passes
+
 ## v0.92.1
 
 - Session title follows the work: a --- <Topic> title moves to the new topic after two substantial prompts in a row share no word with it
