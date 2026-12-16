@@ -29,3 +29,5 @@ Alınan madde yok; bu yüzden Core içi A/B kurulmaz. Yalnız fikir notu için s
 
 ## Karar
 hayır (fikir notu: tek soru kaldı) — her madde "Core'da hangi betik/kanca çağırır" sorusunda düşüyor: yönlendirme hedefi harici imzasız Rust ikilisi, web özetleme için kanca noktası yok, önbellek/boru düzeltmesi Core'un erişemediği katmanda. Kazanç iddiaları (-%48 maliyet) yazarın kendi tek ölçümü; ayrıca her turda yüklü 3 MCP şeması + kural metni bağlam maliyeti ölçülmemiş. Fikir notu: "bağımsız komutları tek çağrıda topla" ilkesi ve Windows boru takılması sorusu, ölçülmeden hiçbiri alınmaz.
+
+Ölçüm (2026-12-17): bu makinede Claude Code Bash aracı arka plan çocuğunu beklemiyor (3 tekrar, ara 3,3-3,7 sn); ayrıntı `bench/rapor.md`. Boru kazancı Core için geçersiz.

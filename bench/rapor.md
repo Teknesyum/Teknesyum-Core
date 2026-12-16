@@ -507,3 +507,17 @@ Sonuç: Haiku 5.5 gözcüde Sonnet'e yaklaşıyor ve 24 kat ucuz; yine de kapan�
 ek çağrısız yapıyor (§20.1), gözcü kurulmaz. Okuma devrinde Haiku artık bedavaya yakın ama
 harcama Opus'un sabit bağlamında ve devretme turunda; rutin okuma kapısı yine kurulmaz.
 Haiku 5.5'in yeri, Opus'un zaten beklediği işler: araya soru okuyucusu (§18).
+
+## fastsh Boru Takılması (2026-12-17)
+
+Soru: Claude Code'un Bash aracı Windows'ta, arka planda boruyu açık tutan bir çocuk süreç bırakınca 25-60 sn bekliyor mu (fastsh'in kazanç iddiasının temeli)?
+
+Düzenek: bir Bash çağrısı zaman damgası yazıp 30 sn yaşayan bir çocuğu `&` ile bırakır; hemen ardından gelen çağrı aradaki süreyi ölçer. Takılma olsaydı ara ≥30 sn çıkardı; aradaki süre model gecikmesidir. Makine: Windows 11 Pro, Git Bash, Claude Code masaüstü.
+
+| Tekrar | Çocuk | Ara (sn) |
+|---|---|---|
+| 1 | `sleep 30 &` | 3,7 |
+| 2 | `sleep 30 &` | 3,3 |
+| 3 | `node -e setTimeout(30 sn) &` | 3,3 |
+
+Sonuç: takılma yok, üç tekrarda da araç çocuğu beklemeden döndü. PowerShell kolu koşulamadı: Core'un kendi kancası `-Wait`'siz `Start-Process`'i zaten reddediyor. fastsh'in boru kazancı bu makinede Core için geçersiz; karar "hayır" değişmez. Bench maliyeti: 0 $ (alt ajan kullanılmadı).
