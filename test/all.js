@@ -1643,6 +1643,7 @@ function testBus() {
     const agSolo = host.run('antigravity', 'PreInvocation', { conversationId: 'a1', cwd, workspacePaths: [cwd], lastUserInput: 'merhaba' });
     ok('bus: single agent has zero tokens on antigravity PreInvocation', !(agSolo.injectSteps || []).some((x) => /Eş-ajan/.test(x.systemMessage && x.systemMessage.systemMessage)));
     bus.touch(cwd, 'antigravity', 'a1', path.join(cwd, 'src', 'a.js'));
+    ok('the bus folder ignores itself so touches never reach a commit', fs.readFileSync(path.join(cwd, '.claude', 'bus', '.gitignore'), 'utf8') === '*\n');
     const warn = bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') }, cwd, session_id: 'c1' });
     ok('bus: claude PreToolUse warns when antigravity touched the same file', /Eş-ajan uyarısı: antigravity/.test(warn) && /src\/a\.js/.test(warn), warn);
     ok('bus: same touch is not warned twice', bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') }, cwd, session_id: 'c1' }) === '');

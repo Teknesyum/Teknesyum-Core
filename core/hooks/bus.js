@@ -10,6 +10,15 @@ function busDir(cwd) {
   return path.join(cwd || process.cwd(), '.claude', 'bus');
 }
 
+function seal(cwd) {
+  const g = path.join(busDir(cwd), '.gitignore');
+  if (fs.existsSync(g)) return;
+  try {
+    fs.mkdirSync(busDir(cwd), { recursive: true });
+    fs.writeFileSync(g, '*\n');
+  } catch {}
+}
+
 function presenceDir(cwd) {
   return path.join(busDir(cwd), 'presence');
 }
@@ -45,6 +54,7 @@ function writeCursor(host, session, ts) {
 }
 
 function ping(cwd, host, session, now) {
+  seal(cwd);
   const h = String(host || 'claude');
   const s = String(session || 'none');
   const p = path.join(presenceDir(cwd), safe(h) + '-' + safe(s) + '.json');
