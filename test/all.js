@@ -514,7 +514,7 @@ function testWiring() {
         ok(ev + ' points at a file that exists', m && fs.existsSync(path.join(CORE, 'hooks', m[1])), h.command);
       }
   const speakers = fs.readdirSync(path.join(CORE, 'hooks')).filter((f) => /\.js$/.test(f) && fs.readFileSync(path.join(CORE, 'hooks', f), 'utf8').includes('additionalContext'));
-  ok('only count.js, mod.js and the agent-load note in ust.js write into the context, host.js only relays them', speakers.join(',') === 'count.js,host.js,mod.js,ust.js', speakers.join(','));
+  ok('only bus.js, count.js, mod.js and the agent-load note in ust.js write into the context, host.js only relays them', speakers.join(',') === 'bus.js,count.js,host.js,mod.js,ust.js', speakers.join(','));
   ok('host.js is never wired into Claude Code', !/host\.js/.test(fs.readFileSync(path.join(CORE, 'hooks', 'hooks.json'), 'utf8')));
   const pkg = JSON.parse(fs.readFileSync(path.resolve(CORE, '..', 'package.json'), 'utf8'));
   const plug = JSON.parse(fs.readFileSync(path.join(CORE, '.claude-plugin', 'plugin.json'), 'utf8'));
@@ -1615,12 +1615,53 @@ function testHosts() {
     const gr = JSON.parse(fs.readFileSync(path.join(hh, '.gemini', 'settings.json'), 'utf8'));
     const ad = setup.wireHost('antigravity', hh);
     const ah = JSON.parse(fs.readFileSync(path.join(ad, 'hooks.json'), 'utf8'))['teknesyum-core-ag'];
+    const ap = JSON.parse(fs.readFileSync(path.join(ad, 'plugin.json'), 'utf8'));
+    const coreVer = JSON.parse(fs.readFileSync(path.join(CORE, '.claude-plugin', 'plugin.json'), 'utf8')).version;
     const ar = fs.readFileSync(path.join(ad, 'rules', 'AGENTS.md'), 'utf8');
-    ok('antigravity wiring writes teknesyum-core-ag plugin with hooks and style rules', /teknesyum-core-ag$/.test(ad) && fs.existsSync(path.join(ad, 'plugin.json')) && /host\.js" antigravity Stop$/.test(ah.Stop[0].command) && ah.PreToolUse[0].matcher === 'run_command' && /jobs\.md/.test(ar) && /Senden istediklerim/.test(ar), JSON.stringify(ah));
+    ok('antigravity wiring writes teknesyum-core-ag plugin with hooks, version and style rules', /teknesyum-core-ag$/.test(ad) && ap.version === coreVer && /host\.js" antigravity Stop$/.test(ah.Stop[0].command) && ah.PreToolUse[0].matcher === 'run_command' && /jobs\.md/.test(ar) && /Senden istediklerim/.test(ar), JSON.stringify(ap));
     setup.wireHost('antigravity', hh, true);
     ok('antigravity removal takes the plugin away', !fs.existsSync(ad));
     ok('gemini removal takes only ours', gr.hooks.BeforeTool.length === 1 && !gr.hooks.AfterAgent, JSON.stringify(gr));
     sweep(hh);
+  } finally {
+    if (env === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = env;
+    sweep(cfg);
+    sweep(cwd);
+  }
+}
+
+function testBus() {
+  const bus = require(path.join(CORE, 'hooks', 'bus.js'));
+  const host = require(path.join(CORE, 'hooks', 'host.js'));
+  const BUS_CLI = path.join(CORE, 'scripts', 'bus.js');
+  const cfg = home();
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-bus-'));
+  const env = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = cfg;
+  try {
+    ok('bus: single agent has zero peer warnings on PreToolUse', bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: path.join(cwd, 'src', 'a.js') }, cwd, session_id: 'c1' }) === '');
+    const agSolo = host.run('antigravity', 'PreInvocation', { conversationId: 'a1', cwd, workspacePaths: [cwd], lastUserInput: 'merhaba' });
+    ok('bus: single agent has zero tokens on antigravity PreInvocation', !(agSolo.injectSteps || []).some((x) => /Eş-ajan/.test(x.systemMessage && x.systemMessage.systemMessage)));
+    bus.touch(cwd, 'antigravity', 'a1', path.join(cwd, 'src', 'a.js'));
+    const warn = bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') }, cwd, session_id: 'c1' });
+    ok('bus: claude PreToolUse warns when antigravity touched the same file', /Eş-ajan uyarısı: antigravity/.test(warn) && /src\/a\.js/.test(warn), warn);
+    ok('bus: same touch is not warned twice', bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') }, cwd, session_id: 'c1' }) === '');
+    bus.touch(cwd, 'antigravity', 'a1', path.join(cwd, 'src', 'a.js'), Date.now() + 10);
+    ok('bus: untouched file gets zero warning', bus.handle({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'b.js') }, cwd, session_id: 'c1' }) === '');
+    bus.touch(cwd, 'claude', 'c1', path.join(cwd, 'src', 'c.js'), Date.now() + 20);
+    const agWarn = host.run('antigravity', 'PreInvocation', { conversationId: 'a1', cwd, workspacePaths: [cwd], lastUserInput: 'devam' });
+    ok('bus: antigravity PreInvocation gets one-line peer diff', (agWarn.injectSteps || []).some((x) => /Eş-ajan dokunuşu: claude → src\/c\.js/.test(x.systemMessage && x.systemMessage.systemMessage)), JSON.stringify(agWarn));
+    const agAgain = host.run('antigravity', 'PreInvocation', { conversationId: 'a1', cwd, workspacePaths: [cwd], lastUserInput: 'devam' });
+    ok('bus: antigravity PreInvocation does not repeat seen diff', !(agAgain.injectSteps || []).some((x) => /Eş-ajan dokunuşu/.test(x.systemMessage && x.systemMessage.systemMessage)));
+    const old = Date.now() - bus.TTL_MS - 60000;
+    bus.ping(cwd, 'codex', 'x1', old);
+    ok('bus: presence older than 30 min is ignored', !bus.peers(cwd, 'claude', 'c1').some((p) => p.host === 'codex'));
+    for (let i = 0; i < 205; i += 1) bus.touch(cwd, 'codex', 'x2', path.join(cwd, 'f' + i + '.js'));
+    ok('bus: touches.jsonl is capped at 200 lines', bus.readTouches(cwd).length === bus.MAX_TOUCHES, String(bus.readTouches(cwd).length));
+    const cli = run(process.execPath, [BUS_CLI, 'check', '--cwd', cwd, '--host', 'claude', '--session', 'cli1'], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg } });
+    ok('bus: CLI check reports active peer and diff', cli.status === 0 && /Aktif eş-ajan:.*codex/.test(cli.stdout) && /Eş-ajan dokunuşu:/.test(cli.stdout), cli.stdout + cli.stderr);
+    run(process.execPath, [BUS_CLI, 'leave', '--cwd', cwd, '--host', 'codex', '--session', 'x2'], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg } });
+    ok('bus: CLI leave removes presence', !bus.peers(cwd, 'claude', 'c1').some((p) => p.session === 'x2'));
   } finally {
     if (env === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = env;
     sweep(cfg);
@@ -2760,6 +2801,7 @@ function main() {
     ['job list', testJobs],
     ['new-project düstur', testDustur],
     ['host adapters', testHosts],
+    ['multi-agent bus', testBus],
     ['stale processes', testProcs],
     ['agency', testAgency],
     ['library', testKutuphane],

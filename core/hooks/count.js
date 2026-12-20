@@ -230,6 +230,13 @@ function opening(j, cwd) {
     lines.push(book.text);
     parts.push(banner('banner.ledger', { '%N': require('./defter.js').open(cwd).length }));
   }
+  try {
+    const bus = require('./bus.js');
+    const host = j._host || 'claude';
+    bus.ping(cwd, host, j.session_id || 'none');
+    const ps = bus.peers(cwd, host, j.session_id || 'none');
+    if (ps.length) lines.push('Aktif eş-ajan: ' + [...new Set(ps.map((p) => p.host))].join(', '));
+  } catch {}
   const eski = BANNER + t('banner.start').split('%V')[0];
   const son = t('banner.start').split('%V')[1];
   if (j.source !== 'compact') say(j.session_id, parts.join(' · '), (l) => l.startsWith(eski) && l.includes(son));
@@ -289,6 +296,7 @@ function handle(j) {
     if (EDITS.test(j.tool_name)) {
       out = onEdit(j, st) || kural(j);
       const jf = String((j.tool_input || {}).file_path || '');
+      if (jf) try { require('./bus.js').touch(j.cwd || process.cwd(), j._host || 'claude', j.session_id || 'none', jf); } catch {}
       if (/[\\/]\.claude[\\/]jobs(-[0-9a-zA-Z_-]{8})?\.md$/i.test(jf)) {
         try { const b = require('../scripts/statusline.js').bant(path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf))), j.session_id); if (b) say(st.session, (BANNER + b).split('\n')); } catch {}
         if (!st.cubukDendi) {

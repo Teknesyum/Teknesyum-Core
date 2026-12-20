@@ -22,4 +22,5 @@
 - **Araç sınırları:** `git`, `gh`, `push`, `tag`, `release`, `issue`, `PR` gibi araçlarının yapabildiği işleri kendin yap; parola, 2FA, ödeme ve tarayıcı girişi kullanıcıya kalır. Force push, geçmiş yeniden yazma, yeni repo, repo/sürüm silme ve `main`'e zorla itme öncesi tek cümleyle sor.
 - **Windows PowerShell 5.1:** Çalıştırılabilir komutlarda `;` veya `if ($?) { }` kullan (`&&`, `||`, üçlü operatör kullanma).
 - **Ölü dosya yok:** İşi biten, referanssız dosyalar `trash/` altına taşınır.
+- **Kök düzeni (yalnız yeni projede):** Ekosistemin kökte aradığı dosyalar (manifest, kilit dosyaları, `.editorconfig`, `.gitattributes`, `.npmrc`, `tsconfig.json`, `rustfmt.toml`, CI, README, LICENSE, AGENTS/CLAUDE) kökte kalır; `etc/` yalnız ikon ve uygulamanın kendi yardımcı yapılandırması içindir. Mevcut projede taşıma yapılmaz.
 - **Maliyet altın kuralı:** Tam okuma yerine grep, geniş aramada alt ajan, modelden önce deterministik araç. Her turda bağlam maliyeti getiren özellik (kanca, her zaman yüklü skill/kural) eklemeden önce tek satırda kabaca payını söyle ve onay al.

@@ -368,7 +368,7 @@ Sahip: "antigravity de de çalışmasını istiyorum core un"; "telif iznine sah
 - [x] C. Core arayüzleri: Core'un geçişli arayüzü yok (bant ve statusline metin); yay kuralı uygulanacak yer yok.
 - [x] D. Hedef değişince ad: oturum adı 0.92.1 `kayma()` ile izliyor; klasör ve AGENTS başlığı projenin kendi kuralı (TezEdit).
 - [ ] E. Portable proje türü kararı: kabul. `teknesyum-ui.json` içinde `"tur": "portable"`; tarayıcı güncelleme, sürüm düğmesi, ölçek ve dil yuvalarını atlar. `@media print` içinde `Canvas`/`CanvasText` belgeli istisna. Tek ekran sabit düzende ölçek denetimi isteğe bağlı; işletim sisteminin çizdiği açılır seçim listesi jeton denetiminden muaf. Uygulama Teknesyum-UI'da (tarayıcı + kural metni).
-- [ ] F. Çoklu ajan planı (Antigravity'nin 4 maddesi), sıra:
+- [x] F. Çoklu ajan planı (Antigravity'nin 4 maddesi), sıra:
   1. Sürüm tek kaynak: `teknesyum-core-ag` sürümü `core/.claude-plugin/plugin.json`'dan. Onay.
   2. Veri yolu: `.claude/bus/` (gitignore). Sadeleştirme: `notes/` yok (devir ve oturum mesajı var); presence dosyası her dokunuşta tazelenir, 30 dk eski sayılmaz; `touches.jsonl` 200 satırda kırpılır. Uyarı yalnız başka ajanın son kontrolden beri dokunduğu dosyaya yazılırken: Claude'da `PreToolUse` (Write|Edit|MultiEdit), Antigravity'de `PreInvocation` (PostToolUse bağlam ekleyemiyor). `UserPromptSubmit` değil: tur içi değişikliği kaçırır. Kayıt Claude'da `PostToolUse`. Codex için `bus.js`. Tek ajanda 0 token testle kanıtlanır.
   3. Kök düzeni: yalnız yeni projede; mevcut projede taşıma yok. Araçların kökte aradığı dosyalar (`.editorconfig`, `.gitattributes`, `.npmrc`, `tsconfig.json`, `rustfmt.toml`, kilit dosyaları, CI) kökte kalır; `etc/` yalnız ikon ve uygulamanın kendi yardımcı yapılandırması için.

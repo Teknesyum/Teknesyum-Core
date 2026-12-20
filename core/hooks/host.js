@@ -30,7 +30,7 @@ function text(res) {
 function cursor(ev, raw) {
   const session = String(raw.conversation_id || raw.session_id || 'none');
   const cwd = (Array.isArray(raw.workspace_roots) && raw.workspace_roots[0]) || process.env.CURSOR_PROJECT_DIR || process.cwd();
-  const base = { session_id: session, cwd, transcript_path: raw.transcript_path || '' };
+  const base = { session_id: session, cwd, transcript_path: raw.transcript_path || '', _host: 'cursor' };
   drain(session);
   if (ev === 'sessionStart') {
     const ctx = context(load('count').handle({ ...base, hook_event_name: 'SessionStart', source: 'startup' }));
@@ -69,7 +69,7 @@ function cursor(ev, raw) {
 function gemini(ev, raw) {
   const session = String(raw.session_id || process.env.GEMINI_SESSION_ID || 'none');
   const cwd = raw.cwd || process.env.GEMINI_CWD || process.env.GEMINI_PROJECT_DIR || process.cwd();
-  const base = { session_id: session, cwd, transcript_path: raw.transcript_path || '' };
+  const base = { session_id: session, cwd, transcript_path: raw.transcript_path || '', _host: 'gemini' };
   const input = raw.tool_input || {};
   const add = (name, ctx) => (ctx ? { hookSpecificOutput: { hookEventName: name, additionalContext: ctx } } : null);
   let out = null;
@@ -110,7 +110,7 @@ function antigravity(ev, raw) {
   const lib = require('./lib.js');
   const session = String(raw.conversationId || 'none');
   const cwd = raw.cwd || (Array.isArray(raw.workspacePaths) && raw.workspacePaths[0]) || process.cwd();
-  const base = { session_id: session, cwd, transcript_path: raw.transcriptPath || '' };
+  const base = { session_id: session, cwd, transcript_path: raw.transcriptPath || '', _host: 'antigravity' };
   const call = raw.toolCall || {};
   const a = call.args || {};
   const pend = lib.stateFile('agy-' + lib.safe(session));
@@ -131,6 +131,10 @@ function antigravity(ev, raw) {
     const st = lib.read(pend) || {};
     const prompt = String(raw.lastUserInput || '');
     let ctx = st.ctx || '';
+    try {
+      const busNote = load('bus').checkSince(cwd, 'antigravity', session);
+      if (busNote) ctx = [ctx, busNote].filter(Boolean).join('\n\n');
+    } catch {}
     if (prompt && prompt !== st.prompt) ctx = [ctx, context(load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt }))].filter(Boolean).join('\n\n');
     lib.write(pend, { prompt: prompt || st.prompt || '' });
     return steps(ctx);

@@ -275,8 +275,13 @@ function wireAntigravity(home, remove) {
     },
   };
   fs.mkdirSync(path.join(dir, 'rules'), { recursive: true });
+  let version = '0.0.0';
+  try {
+    version = JSON.parse(fs.readFileSync(path.join(pluginDir(), '.claude-plugin', 'plugin.json'), 'utf8')).version || version;
+  } catch {}
   fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({
     name: 'teknesyum-core-ag',
+    version,
     author: 'Teknesyum',
     description: 'Teknesyum Core for Antigravity (hooks, gates, and response style)',
     repository: 'https://github.com/Teknesyum/Teknesyum-Core',
