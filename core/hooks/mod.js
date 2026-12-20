@@ -583,7 +583,7 @@ function arastirma(j, prompt) {
   try { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, new Date().toISOString()); } catch {}
   if (n > 1) return '';
   shown.push(banner('banner.arastirma'));
-  return t('mod.arastirma');
+  return t('mod.arastirma').replace('%D', path.join(lib.privateDir(), 'tercihler', 'dustur.md'));
 }
 
 function handle(j) {

@@ -1309,6 +1309,17 @@ function testSozluk() {
   ok('no key carries a Turkish letter', Object.keys(table).every((k) => !/[çğıöşü]/.test(k)), Object.keys(table).filter((k) => /[çğıöşü]/.test(k)).join(','));
 }
 
+function testDustur() {
+  const mod = require(path.join(CORE, 'hooks', 'mod.js'));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-dustur-'));
+  const tdir = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-dustur-t-'));
+  const tp = path.join(tdir, 'a.jsonl');
+  fs.writeFileSync(tp, '');
+  const out = mod.arastirma({ cwd, transcript_path: tp, session_id: 'dustur' + process.pid }, 'yeni bir dosya gezgini yazalım');
+  ok('new-project note names Rust and the motion scaffold', /Rust/.test(out) && /scaffold\.js hareket/.test(out), out);
+  ok('new-project note points at the düstur book', /tercihler[\\/]dustur\.md/.test(out), out);
+}
+
 function testJobs() {
   const mod = require(path.join(CORE, 'hooks', 'mod.js'));
   const DUR = path.join(CORE, 'hooks', 'dur.js');
@@ -2746,6 +2757,7 @@ function main() {
     ['fable mark', testFable],
     ['turkish bridge', testSozluk],
     ['job list', testJobs],
+    ['new-project düstur', testDustur],
     ['host adapters', testHosts],
     ['stale processes', testProcs],
     ['agency', testAgency],
