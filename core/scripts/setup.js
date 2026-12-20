@@ -254,7 +254,11 @@ function hostFile(p) {
 }
 
 function wireAntigravity(home, remove) {
-  const dir = path.join(home, '.gemini', 'config', 'plugins', 'teknesyum-core');
+  const pluginsDir = path.join(home, '.gemini', 'config', 'plugins');
+  const dir = path.join(pluginsDir, 'teknesyum-core-ag');
+  for (const old of ['teknesyum-core', 'teknesyum-stil']) {
+    fs.rmSync(path.join(pluginsDir, old), { recursive: true, force: true });
+  }
   if (remove) {
     fs.rmSync(dir, { recursive: true, force: true });
     return dir.replace(/\\/g, '/');
@@ -262,7 +266,7 @@ function wireAntigravity(home, remove) {
   const script = path.join(pluginDir(), 'hooks', 'host.js').replace(/\\/g, '/');
   const cmd = (ev) => ({ type: 'command', command: 'node "' + script + '" antigravity ' + ev, timeout: 10 });
   const hooks = {
-    'teknesyum-core': {
+    'teknesyum-core-ag': {
       SessionStart: [cmd('SessionStart')],
       PreInvocation: [cmd('PreInvocation')],
       PreToolUse: [{ matcher: 'run_command', hooks: [cmd('PreToolUse')] }],
@@ -271,11 +275,21 @@ function wireAntigravity(home, remove) {
     },
   };
   fs.mkdirSync(path.join(dir, 'rules'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ name: 'teknesyum-core', author: 'Teknesyum', repository: 'https://github.com/Teknesyum/Teknesyum-Core' }, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({
+    name: 'teknesyum-core-ag',
+    author: 'Teknesyum',
+    description: 'Teknesyum Core for Antigravity (hooks, gates, and response style)',
+    repository: 'https://github.com/Teknesyum/Teknesyum-Core',
+  }, null, 2) + '\n', 'utf8');
   fs.writeFileSync(path.join(dir, 'hooks.json'), JSON.stringify(hooks, null, 2) + '\n', 'utf8');
   try {
-    const block = /```\r?\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(pluginDir(), '..', 'adapters', 'AGENTS.md'), 'utf8'));
-    if (block) fs.writeFileSync(path.join(dir, 'rules', 'AGENTS.md'), block[1], 'utf8');
+    const agRules = path.join(pluginDir(), '..', 'adapters', 'antigravity', 'RULES.md');
+    if (fs.existsSync(agRules)) {
+      fs.writeFileSync(path.join(dir, 'rules', 'AGENTS.md'), fs.readFileSync(agRules, 'utf8'), 'utf8');
+    } else {
+      const block = /```\r?\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(pluginDir(), '..', 'adapters', 'AGENTS.md'), 'utf8'));
+      if (block) fs.writeFileSync(path.join(dir, 'rules', 'AGENTS.md'), block[1], 'utf8');
+    }
   } catch {}
   return dir.replace(/\\/g, '/');
 }

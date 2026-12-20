@@ -1614,8 +1614,9 @@ function testHosts() {
     setup.wireHost('gemini', hh, true);
     const gr = JSON.parse(fs.readFileSync(path.join(hh, '.gemini', 'settings.json'), 'utf8'));
     const ad = setup.wireHost('antigravity', hh);
-    const ah = JSON.parse(fs.readFileSync(path.join(ad, 'hooks.json'), 'utf8'))['teknesyum-core'];
-    ok('antigravity wiring writes a native plugin', fs.existsSync(path.join(ad, 'plugin.json')) && /host\.js" antigravity Stop$/.test(ah.Stop[0].command) && ah.PreToolUse[0].matcher === 'run_command', JSON.stringify(ah));
+    const ah = JSON.parse(fs.readFileSync(path.join(ad, 'hooks.json'), 'utf8'))['teknesyum-core-ag'];
+    const ar = fs.readFileSync(path.join(ad, 'rules', 'AGENTS.md'), 'utf8');
+    ok('antigravity wiring writes teknesyum-core-ag plugin with hooks and style rules', /teknesyum-core-ag$/.test(ad) && fs.existsSync(path.join(ad, 'plugin.json')) && /host\.js" antigravity Stop$/.test(ah.Stop[0].command) && ah.PreToolUse[0].matcher === 'run_command' && /jobs\.md/.test(ar) && /Senden istediklerim/.test(ar), JSON.stringify(ah));
     setup.wireHost('antigravity', hh, true);
     ok('antigravity removal takes the plugin away', !fs.existsSync(ad));
     ok('gemini removal takes only ours', gr.hooks.BeforeTool.length === 1 && !gr.hooks.AfterAgent, JSON.stringify(gr));

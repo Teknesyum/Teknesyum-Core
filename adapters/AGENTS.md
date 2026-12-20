@@ -9,7 +9,7 @@ the gates, and this block teaches the model the job list the gates expect.
 | Codex CLI | `AGENTS.md` in the project, or `~/.codex/AGENTS.md` |
 | Cursor | `AGENTS.md` in the project |
 | Gemini CLI | `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` |
-| Antigravity | written by `setup.js --host antigravity` into the plugin's `rules/AGENTS.md` |
+| Antigravity | written by `setup.js --host antigravity` into `teknesyum-core-ag/rules/AGENTS.md` from `adapters/antigravity/RULES.md` |
 
 It costs its own length on every turn, about 150 tokens.
 

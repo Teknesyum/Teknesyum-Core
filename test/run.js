@@ -6,7 +6,7 @@ const source = path.resolve(__dirname, '..');
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-suite-'));
 const repo = path.join(sandbox, 'repo');
 fs.mkdirSync(repo);
-for (const item of ['core', 'test', 'package.json'])
+for (const item of ['core', 'adapters', 'test', 'package.json'])
   fs.cpSync(path.join(source, item), path.join(repo, item), { recursive: true });
 const config = path.join(sandbox, 'config');
 fs.mkdirSync(config);
