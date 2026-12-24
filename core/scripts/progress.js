@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { isler } = require('./statusline.js');
+const { jobsFile } = require('../hooks/defter.js');
 
 const SAYAC = /\s*\(\d+\s*\/\s*\d+(?:\s*(?:dk|min))?\)\s*/g;
 const KUTU = /^\s*[-*]\s+\[[ xX]\]\s*/;
@@ -16,8 +17,10 @@ function anahtar(s) {
 
 function set(cwd, sid, etiket, n, m, dk, bitti) {
   const j = isler(cwd, sid);
-  const file = j ? j.file : path.join(cwd, '.claude', 'jobs.md');
-  const lines = j ? j.text.split(/\r?\n/) : [];
+  const file = j ? j.file : path.join(cwd, sid ? jobsFile(cwd, sid, true) : path.join('.claude', 'jobs.md'));
+  let text = j ? j.text : '';
+  if (!j) try { text = fs.readFileSync(file, 'utf8'); } catch {}
+  const lines = text.split(/\r?\n/);
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   const box = (dk ? bitti : n >= m) ? '[x]' : '[ ]';
   const ad = etiket.replace(SAYAC, ' ').replace(/\s+/g, ' ').trim();

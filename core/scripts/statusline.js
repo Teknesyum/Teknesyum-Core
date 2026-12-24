@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { read, write, stateFile, safe, openLogCount, t } = require('../hooks/lib.js');
+const { read, write, stateFile, safe, slot, openLogCount, t } = require('../hooks/lib.js');
 
 const C = { dim: '\x1b[2m', off: '\x1b[0m', cyan: '\x1b[36m', green: '\x1b[32m', yellow: '\x1b[33m', red: '\x1b[31m' };
 const CTX_WARN = 60;
@@ -117,9 +117,14 @@ function cubuk(q) {
   return '▰'.repeat(full) + '▱'.repeat(HUCRE - full);
 }
 
+function durum(cwd, j) {
+  return stateFile(slot('ilerleme', path.resolve(j ? j.file : cwd).toLowerCase()));
+}
+
 function isler(cwd, sid) {
   const dir = path.join(cwd, '.claude');
-  const adlar = sid ? ['jobs-' + safe(String(sid)).slice(0, 8) + '.md', 'jobs.md'] : ['jobs.md'];
+  const adlar = sid ? ['jobs-' + safe(String(sid)).slice(0, 8) + '.md'] : ['jobs.md'];
+  if (sid && (read(stateFile(slot('jobs-owner', cwd))) || {}).sid === String(sid)) adlar.push('jobs.md');
   for (const ad of adlar) {
     try { return { file: path.join(dir, ad), text: fs.readFileSync(path.join(dir, ad), 'utf8') }; } catch {}
   }
@@ -133,7 +138,7 @@ function sure(ms) {
 
 function progressPart(cwd, now, sid) {
   const j = isler(cwd, sid);
-  const f = stateFile('ilerleme-' + safe(path.resolve(j ? j.file : cwd).toLowerCase()));
+  const f = durum(cwd, j);
   const r = oran(j ? j.text : '');
   if (!r) {
     try { fs.unlinkSync(f); } catch {}
@@ -163,7 +168,7 @@ function progressPart(cwd, now, sid) {
 function uzun(cwd, sid, r, now) {
   if (r.kalan !== null && r.kalan > UZUN) return true;
   const j = isler(cwd, sid);
-  const st0 = read(stateFile('ilerleme-' + safe(path.resolve(j ? j.file : cwd).toLowerCase()))) || {};
+  const st0 = read(durum(cwd, j)) || {};
   const st = st0.bitti && r.done < r.n ? {} : st0;
   return !!st.uzun || (!!st.ilk && now - st.ilk >= UZUN * 60000);
 }

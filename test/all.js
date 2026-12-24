@@ -443,6 +443,12 @@ function testContextCue() {
   fs.writeFileSync(path.join(root, 'docs', 'plan.md'), 'p');
   fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(root, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (1/2)\n- [ ] uc\n- [ ] dort\n');
+  const sahipF = path.join(cfg, 'teknesyum', require('../core/hooks/lib.js').slot('jobs-owner', root) + '.json');
+  fs.rmSync(sahipF, { force: true });
+  ok('a jobs list no session owns draws no bar', !/▰|▱/.test(line(64)), line(64));
+  fs.writeFileSync(sahipF, JSON.stringify({ sid: 'baska', at: new Date().toISOString() }));
+  ok('a jobs list another session owns draws no bar', !/▰|▱/.test(line(64)), line(64));
+  fs.writeFileSync(sahipF, JSON.stringify({ sid: 's1', at: new Date().toISOString() }));
   const bar = line(64);
   const sl = require('../core/scripts/statusline.js');
   const q38 = sl.yuzde({ p: 0.375, n: 4, done: 1 });
@@ -458,7 +464,7 @@ function testContextCue() {
     fs.writeFileSync(ikinci, '- [ ] tek (1/12 dk)\n');
     ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && / 8%\ntek \(1\/12 dk\)$/.test(sl.bant(root, 'abcdef12-9999')) && sl.bant(root) === '', sl.bant(root, 'abcdef12-9999'));
     const lib = require('../core/hooks/lib.js');
-    const ilerF = lib.stateFile('ilerleme-' + lib.safe(path.resolve(path.join(root, '.claude', 'jobs.md')).toLowerCase()));
+    const ilerF = lib.stateFile(lib.slot('ilerleme', path.resolve(path.join(root, '.claude', 'jobs.md')).toLowerCase()));
     lib.write(ilerF, Object.assign({}, lib.read(ilerF), { ilk: Date.now() - 6 * 60000 }));
     ok('a job list older than 5 minutes gets the bar', /\(1\/4\)/.test(sl.bant(root)), sl.bant(root));
     ok('a minute line shows its own ratio and label, not an extrapolation', !/~/.test(sl.bant(root, 'abcdef12-9999')), sl.bant(root, 'abcdef12-9999'));
@@ -475,6 +481,9 @@ function testContextCue() {
       PR.set(pd, '', 'Koşu render ~9 dk · toplam ~20 dk', 4, 13, true);
       const pj = fs.readFileSync(path.join(pd, '.claude', 'jobs.md'), 'utf8');
       ok('a job whose label carries a changing estimate is updated in place', pj === '- [ ] Koşu render ~9 dk · toplam ~20 dk (4/13 dk)\n', pj);
+      PR.set(pd, 'yabanci-9999', 'Başka iş', 1, 4);
+      const pj2 = fs.readFileSync(path.join(pd, '.claude', 'jobs.md'), 'utf8');
+      ok('a session that does not own the list never overwrites its lines', /Koşu render/.test(pj2) && /Başka iş \(1\/4\)/.test(pj2), pj2);
       const loop = require('../core/hooks/loop.js');
       const red = loop.decide({ tool_name: 'Bash', session_id: 'tk-arka', tool_input: { command: '( ffmpeg -i a b ) > render.log 2>&1 &' } });
       ok('a job sent to the background with & is denied toward run_in_background', red && red.hookSpecificOutput.permissionDecision === 'deny' && /run_in_background/.test(red.hookSpecificOutput.permissionDecisionReason));
@@ -1001,8 +1010,8 @@ function testNotice() {
   ok('bant.js is wired to MessageDisplay', /bant\.js/.test(JSON.stringify(wired.hooks.MessageDisplay || '')));
   const hooks = fs.readdirSync(path.join(CORE, 'hooks')).filter((f) => f.endsWith('.js') && f !== 'host.js').map((f) => fs.readFileSync(path.join(CORE, 'hooks', f), 'utf8'));
   ok('no Claude hook writes systemMessage', !hooks.some((s) => /systemMessage/.test(s)));
-  const agyFn = /function antigravity[\s\S]*?\n}\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
-  const gem = /function gemini[\s\S]*?\n}\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
+  const agyFn = /function antigravity[\s\S]*?\n}\r?\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
+  const gem = /function gemini[\s\S]*?\n}\r?\n/.exec(fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8'))[0];
   ok('host.js writes systemMessage only for gemini, where it never reaches the model', (fs.readFileSync(path.join(CORE, 'hooks', 'host.js'), 'utf8').match(/systemMessage/g) || []).length === (gem.match(/systemMessage/g) || []).length + (agyFn.match(/systemMessage/g) || []).length);
   sweep(cfg);
 }
@@ -1487,6 +1496,8 @@ function testJobs() {
     ok('an empty shelf prints nothing', !/later\.md/.test(bos), bos);
     fs.mkdirSync(path.join(raf, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(raf, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (2/20 dk)\n');
+    for (const eski of ['raf1', 'raf2', 'raf3']) require('../core/hooks/defter.js').release(raf, eski);
+    require('../core/hooks/defter.js').jobsFile(raf, 'tkc-raf-' + process.pid, true);
     const cb = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     const cbMetin = cb ? JSON.parse(cb).hookSpecificOutput.displayContent : '';
     ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ 10%`  \n`iki \(2\/20 dk\)`/.test(cbMetin), cbMetin);

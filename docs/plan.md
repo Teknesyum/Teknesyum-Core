@@ -373,3 +373,9 @@ Sahip: "antigravity de de çalışmasını istiyorum core un"; "telif iznine sah
   2. Veri yolu: `.claude/bus/` (gitignore). Sadeleştirme: `notes/` yok (devir ve oturum mesajı var); presence dosyası her dokunuşta tazelenir, 30 dk eski sayılmaz; `touches.jsonl` 200 satırda kırpılır. Uyarı yalnız başka ajanın son kontrolden beri dokunduğu dosyaya yazılırken: Claude'da `PreToolUse` (Write|Edit|MultiEdit), Antigravity'de `PreInvocation` (PostToolUse bağlam ekleyemiyor). `UserPromptSubmit` değil: tur içi değişikliği kaçırır. Kayıt Claude'da `PostToolUse`. Codex için `bus.js`. Tek ajanda 0 token testle kanıtlanır.
   3. Kök düzeni: yalnız yeni projede; mevcut projede taşıma yok. Araçların kökte aradığı dosyalar (`.editorconfig`, `.gitattributes`, `.npmrc`, `tsconfig.json`, `rustfmt.toml`, kilit dosyaları, CI) kökte kalır; `etc/` yalnız ikon ve uygulamanın kendi yardımcı yapılandırması için.
   4. Rust kuralı: düstur ile tek kitapta birleşti (A); ayrı kural yazılmaz.
+
+## AG. Çubuk Sahipliği ve Kırmızı CI (2026-12-24)
+
+- [x] A. Çubuk yalnız oturumun kendi listesini çizer: `jobs-<sid8>.md` ya da `jobs-owner` kaydı bu oturumu gösteriyorsa `jobs.md`. Dosyayı yazan oturum sahip olur; sahipsiz liste çizilmez.
+- [x] B. Çubuk durum dosyasının adı 80 harfte kesiliyordu, uzun yolda iki liste aynı dosyaya düşüyordu (macOS testi); ad artık karma.
+- [x] C. Linux/macOS: `$env:TEMP\x` ayracı çevrilmiyordu. Windows: test CRLF çıkışta host.js bloğunu bulamıyordu.

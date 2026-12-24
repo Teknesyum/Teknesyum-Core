@@ -65,7 +65,7 @@ function temps() {
 function expand(target) {
   let s = String(target);
   const env = s.match(/^(?:\$\{?(?:env:)?(TEMP|TMP|TMPDIR)\}?|%(TEMP|TMP)%)(?=$|[\\/])/i);
-  if (env) s = (process.env[(env[1] || env[2]).toUpperCase()] || os.tmpdir()) + s.slice(env[0].length);
+  if (env) s = (process.env[(env[1] || env[2]).toUpperCase()] || os.tmpdir()) + s.slice(env[0].length).replace(/^\\/, path.sep);
   else if (/^~(?=$|[\\/])/.test(s)) s = os.homedir() + s.slice(1);
   if (process.platform === 'win32') s = s.replace(/^\/([a-z])(?=$|\/)/i, '$1:');
   return /^\$|%/.test(s) ? null : s;

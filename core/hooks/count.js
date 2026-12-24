@@ -298,7 +298,9 @@ function handle(j) {
       const jf = String((j.tool_input || {}).file_path || '');
       if (jf) try { require('./bus.js').touch(j.cwd || process.cwd(), j._host || 'claude', j.session_id || 'none', jf); } catch {}
       if (/[\\/]\.claude[\\/]jobs(-[0-9a-zA-Z_-]{8})?\.md$/i.test(jf)) {
-        try { const b = require('../scripts/statusline.js').bant(path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf))), j.session_id); if (b) say(st.session, (BANNER + b).split('\n')); } catch {}
+        const kok = path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf)));
+        if (/[\\/]jobs\.md$/i.test(jf)) try { require('./defter.js').jobsFile(kok, j.session_id, true); } catch {}
+        try { const b = require('../scripts/statusline.js').bant(kok, j.session_id); if (b) say(st.session, (BANNER + b).split('\n')); } catch {}
         if (!st.cubukDendi) {
           st.cubukDendi = true;
           const not = t('jobs.cubuk');

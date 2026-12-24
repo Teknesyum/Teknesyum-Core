@@ -329,7 +329,7 @@ again.
 
 The statusline reads the same state: files touched with added and removed lines, whether a
 plan exists, the tests the session ran and how many failed, the context percentage, a progress bar drawn from `.claude/jobs.md` (fifty `▰▱` cells,
-one per 2%; an even percent sometimes shows one less, picked by a fixed hash, so odd numbers appear too and the number never goes back; a second session's `jobs-<sid8>.md` is read first; a line may carry `(n/m)` sub-steps; the time left is measured from
+one per 2%; an even percent sometimes shows one less, picked by a fixed hash, so odd numbers appear too and the number never goes back; a session draws only its own list: its `jobs-<sid8>.md`, or `jobs.md` when it owns it; a line may carry `(n/m)` sub-steps; the time left is measured from
 the pace since the list first appeared, and left out until something is done), whether
 a handoff is waiting, open bug logs, and hook errors if any. Test staleness is read from the last edit time in state; git runs at most once every ten seconds. Plain text, no colours or
 measures invented here.
