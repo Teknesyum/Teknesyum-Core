@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.93.1
+
+- The progress bar draws only the session's own job list, so a second session in the same folder no longer shows another session's work. Job lists under long paths no longer share one progress record. On Linux and macOS a wipe under $env:TEMP asks first, as on Windows.
+
 ## v0.93.0
 
 - Agent bus: one line when another agent (Antigravity, Codex, another session) wrote the file you are about to edit; zero tokens alone. New-project note names the owner's default stack (Rust first, spring motion scaffold). Antigravity plugin is teknesyum-core-ag with the Core version.
