@@ -15,12 +15,14 @@ const ALANLAR = ['Kök', 'Plan', 'Taban', 'Yazılacak', 'Kabul', 'Boy', 'Rapor']
 const BOYLAR = ['küçük', 'orta', 'büyük'];
 const GOREV = /^gorev-(\d+)-([a-z0-9-]+)\.md$/i;
 const DURUM = /^\s*Durum:\s*(BİTTİ|TAKILDI)\s*$/m;
+const KARAR = /^\s*Karar:\s*(ONAY|REVİZYON)\s*$/m;
 const KENDI = /^\.claude\/(bus\/|jobs[^/]*\.md$|acik\.md$|handoff\.md$)/i;
 
 const slash = (p) => String(p).replace(/\\/g, '/');
 const key = (p) => (WIN ? slash(p).toLowerCase() : slash(p));
 const text = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 12);
+const sonuc = (file, s) => (/^onay-/i.test(path.basename(file)) ? KARAR : DURUM).exec(s);
 const say = (k, map = {}) => (METIN[k][lang()] || METIN[k].en).replace(/%([A-Z])/g, (m, h) => (h in map ? String(map[h]) : m));
 
 class Ret extends Error {}
@@ -148,7 +150,7 @@ function onaylar(klasor) {
   try { list = fs.readdirSync(klasor).filter((f) => /^onay-.+\.md$/i.test(f)); } catch {}
   return list.map((f) => {
     const s = text(path.join(klasor, f)) || '';
-    const karar = (/^\s*Karar:\s*(ONAY|REVİZYON)\s*$/m.exec(s) || [])[1] || '?';
+    const karar = (KARAR.exec(s) || [])[1] || '?';
     const oz = (/^\s*Plan:\s*`?([0-9a-f]{12})/m.exec(s) || [])[1] || '?';
     return { f, karar, gecerli: karar === 'ONAY' && oz === simdi, eski: oz !== simdi };
   });
@@ -231,14 +233,16 @@ function kabul(file, opt) {
   plan(g);
   const rap = text(r.rapor);
   if (rap === null || ozet(r.rapor) === r.raporOz) ret('raporYok', { F: r.rapor });
-  const d = DURUM.exec(rap);
+  const d = sonuc(r.rapor, rap);
   if (!d) ret('raporDurum', { F: r.rapor });
   if (d[1] === 'TAKILDI') ret('takildi', { F: r.rapor });
-  const tur = limit.worked(g.file, r.at, r.rapor);
+  const raporNo = sha(rap + fs.statSync(r.rapor).mtimeMs);
+  const ayni = r.reddedilen === raporNo;
+  const tur = ayni ? 0 : limit.worked(g.file, r.at, r.rapor);
   const sure = tur === null || r.sure === null ? null : (r.sure || 0) + tur;
   const dus = (k, map) => {
     limit.clearStart(g.file);
-    write(kf, { ...r, ret: r.ret + 1, sure });
+    write(kf, { ...r, ret: r.ret + (ayni ? 0 : 1), sure, reddedilen: raporNo });
     ret(k, map);
   };
   const once = alanDisi(kok, top, r);
@@ -298,7 +302,7 @@ function durum(cwd) {
   if (!list.length) return say('bos');
   return list.map((r) => {
     const s = text(r.rapor);
-    const d = s !== null && ozet(r.rapor) !== r.raporOz ? (DURUM.exec(s) || [])[1] || '?' : say('bekliyor');
+    const d = s !== null && ozet(r.rapor) !== r.raporOz ? (sonuc(r.rapor, s) || [])[1] || '?' : say('bekliyor');
     const p = (/^\s*Plan:\s*(\S+)/m.exec(text(r.gorev) || '') || [])[1];
     const eski = p && p !== 'yok' && p !== ozet(path.join(path.dirname(r.gorev), 'plan.md'));
     return r.ajan + ' · ' + d + (eski ? ' · ' + say('onayEski') : '') + ' · ' + r.gorev;

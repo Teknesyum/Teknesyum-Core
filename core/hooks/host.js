@@ -12,6 +12,10 @@ function context(out) {
   try { return JSON.parse(out).hookSpecificOutput.additionalContext || ''; } catch { return ''; }
 }
 
+function title(out) {
+  try { return JSON.parse(out).hookSpecificOutput.sessionTitle || ''; } catch { return ''; }
+}
+
 function why(d) {
   return (d && d.hookSpecificOutput && d.hookSpecificOutput.permissionDecisionReason) || '';
 }
@@ -168,7 +172,11 @@ function antigravity(ev, raw) {
       const busNote = load('bus').checkSince(cwd, 'antigravity', session);
       if (busNote) ctx = [ctx, busNote].filter(Boolean).join('\n\n');
     } catch {}
-    if (prompt && prompt !== st.prompt) ctx = [ctx, context(load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt }))].filter(Boolean).join('\n\n');
+    if (prompt && prompt !== st.prompt) {
+      const out = load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt });
+      ctx = [ctx, context(out)].filter(Boolean).join('\n\n');
+      try { load('agy-ad').apply(session, title(out)); } catch {}
+    }
     lib.write(pend, { prompt: prompt || st.prompt || '' });
     return steps(ctx);
   }

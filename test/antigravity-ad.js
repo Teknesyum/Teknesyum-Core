@@ -81,6 +81,45 @@ function runTests({ ok, sweep }) {
       r4 && Array.isArray(r4.injectSteps) && r4.injectSteps.some((s) => s.systemMessage && s.systemMessage.systemMessage === 'bekleyen uyari') &&
       !pendOf('ag-s4').ctx && !adOf('ag-s4'),
       JSON.stringify({ r4, pend: pendOf('ag-s4'), ad: adOf('ag-s4') }));
+
+    const ad = require(path.join(__dirname, '..', 'core', 'hooks', 'agy-ad.js'));
+    ok('antigravity: only a loopback address gets the token', !!ad.address('127.0.0.1:5387') && !!ad.address('localhost:1') && !!ad.address('[::1]:9') &&
+      !ad.address('example.com:80') && !ad.address('127.0.0.1.example.com:80') && !ad.address('localhost:80@example.com:80') && !ad.address(''));
+    const calls = [];
+    const fake = (sonuc) => (...a) => { calls.push(a); return sonuc; };
+    ad.apply('ag-n1', '--- Bir', fake('oldu'));
+    ad.apply('ag-n1', '--- Bir', fake('oldu'));
+    ok('antigravity: an unchanged name makes one call', calls.length === 1);
+    ad.apply('ag-n1', '--- Iki', fake('hata'));
+    ad.apply('ag-n1', '', fake('oldu'));
+    ok('antigravity: a failed rename is tried again on the next prompt', calls.length === 3 && calls[2][1] === '--- Iki' && calls[2][2] === '--- Bir');
+    ad.apply('ag-n1', '--- Uc', fake('elle'));
+    ad.apply('ag-n1', '--- Dort', fake('oldu'));
+    ok('antigravity: a hand-set name ends renaming', calls.length === 4);
+    const server = path.join(dir, 'server.js');
+    const log = path.join(dir, 'calls.jsonl');
+    const portFile = path.join(dir, 'port');
+    fs.writeFileSync(server, `const fs=require('fs');let title='';
+require('http').createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{const j=JSON.parse(b);
+fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({url:q.url,token:q.headers['x-antigravity-csrf-token'],j})+'\\n');
+if(j.annotations)title=j.annotations.title;r.end(JSON.stringify(j.annotations?{}:{annotations:{title}}));});})
+.listen(0,'127.0.0.1',function(){fs.writeFileSync(${JSON.stringify(portFile)},String(this.address().port));});setTimeout(()=>process.exit(),20000);`);
+    const child = require('child_process').spawn(process.execPath, [server], { stdio: 'ignore', windowsHide: true });
+    const prevEnv = [process.env.ANTIGRAVITY_LS_ADDRESS, process.env.ANTIGRAVITY_CSRF_TOKEN];
+    try {
+      for (let i = 0; i < 100 && !(fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8')); i += 1) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      process.env.ANTIGRAVITY_LS_ADDRESS = '127.0.0.1:' + fs.readFileSync(portFile, 'utf8');
+      process.env.ANTIGRAVITY_CSRF_TOKEN = 'test-token';
+      ad.apply('ag-n2', '--- Deneme');
+      const rows = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+      ok('antigravity: the name is read first, then written with the token in a header', rows.length === 2 && /GetConversation$/.test(rows[0].url) &&
+        /UpdateConversation$/.test(rows[1].url) && rows[1].token === 'test-token' && rows[1].j.annotations.title === '--- Deneme' && rows[1].j.conversationId === 'ag-n2', JSON.stringify(rows));
+      const kept = fs.readFileSync(lib.stateFile('baslik-agy-ag-n2'), 'utf8');
+      ok('antigravity: the token is never stored', /"oldu"/.test(kept) && !/test-token/.test(kept), kept);
+    } finally {
+      child.kill();
+      for (const [i, k] of ['ANTIGRAVITY_LS_ADDRESS', 'ANTIGRAVITY_CSRF_TOKEN'].entries()) if (prevEnv[i] === undefined) delete process.env[k]; else process.env[k] = prevEnv[i];
+    }
   } finally {
     if (prevCfg === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevCfg;
     if (prevIssue === undefined) delete process.env.TEKNESYUM_ISSUE_SESSIZ; else process.env.TEKNESYUM_ISSUE_SESSIZ = prevIssue;

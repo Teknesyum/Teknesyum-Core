@@ -2118,8 +2118,8 @@ function testPrivate() {
   ok('the private shelf appears first once the owner clone is there', /^private  docs  \(private\)/m.test(listed), listed);
   const found = call('find', 'ui').stdout;
   ok('private books outrank the library on a tie', /^private\/tercihler\/ui/.test(found), found);
-  const mod = (prompt, c) => run(process.execPath, [MOD], { cwd: CORE, input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, cwd: CORE }), env: { ...process.env, CLAUDE_CONFIG_DIR: c || cfg } });
-  ok('an ordinary prompt gets nothing from mod.js', mod('hello there').stdout === '');
+  const mod = (prompt, c, at = CORE) => run(process.execPath, [MOD], { cwd: at, input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, cwd: at }), env: { ...process.env, CLAUDE_CONFIG_DIR: c || cfg } });
+  ok('an ordinary prompt gets nothing from mod.js', mod('hello there', cfg, cfg).stdout === '');
   const qj = JSON.parse(mod('?? ui tasarım denetle').stdout);
   const q = qj.hookSpecificOutput;
   const ql = take(cfg);
@@ -2405,7 +2405,7 @@ function testKapanis() {
   fs.appendFileSync(tr, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: '## Özet\nBitti.' }] } }) + '\n' + JSON.stringify({ type: 'user', message: { content: '<task-notification>bitti</task-notification>' } }) + '\n' + use(6) + '\n');
   ok('a background notice for work already summarised asks for no closing', k('Kontrol ettim.') === '');
   yaz(6);
-  ok('the send-back asks not to repeat the reply', /tekrarlama|Do not repeat/.test(k('Bitti.')));
+  ok('the send-back asks not to repeat the reply', /tekrarlama|do not repeat/i.test(k('Bitti.')));
   yaz(2);
   ok('a short turn passes', k('Bitti.') === '');
   const cizik = bant.serit('Giriş\n\n## Ön Özet\nx\n\n## Özet\ny');
@@ -3063,6 +3063,7 @@ function testIs() {
   ok('is: a new file outside the scope is caught', !k2.ok && /kacak\.txt/.test(k2.s), k2.s);
   fs.unlinkSync(path.join(kok, 'kacak.txt'));
   fs.unlinkSync(path.join(kok, 'baska.js'));
+  fs.utimesSync(rap(g2), new Date(), new Date(Date.now() + 2000));
   ok('is: a deletion outside the scope is caught', /baska\.js/.test(dene('kabul', g2).s));
   g('checkout', '--', 'baska.js');
   ok('is: a third round is refused', !dene('gorev', g2).ok);
@@ -3108,6 +3109,21 @@ function testIs() {
   g('add', '-A');
   g('commit', '-qm', 'iki');
   ok('is: asking for the approval itself needs no approval', dene('gorev', g3).ok, dene('gorev', g3).s);
+  const onay = path.join(klasor, 'onay-codex.md');
+  doldur(g3, { Plan: is.ozet(plan), 'Yazılacak': path.relative(kok, onay), Rapor: onay });
+  dene('birak', g3);
+  dene('gorev', g3);
+  fs.writeFileSync(onay, 'Durum: BİTTİ\n');
+  ok('is: an approval without a decision is refused', !dene('kabul', g3).ok);
+  fs.writeFileSync(onay, 'Karar: REVİZYON\nPlan: ' + is.ozet(plan) + '\n');
+  yaz('kacak.txt', 'x');
+  const ret1 = dene('kabul', g3);
+  const ret2 = dene('kabul', g3);
+  fs.unlinkSync(path.join(kok, 'kacak.txt'));
+  ok('is: the same report checked twice is one strike', !ret1.ok && !ret2.ok);
+  ok('is: durum shows the decision of an approval', /REVİZYON/.test(dene('durum').s), dene('durum').s);
+  const k4 = dene('kabul', g3);
+  ok('is: an approval is accepted by its decision', k4.ok, k4.s);
 
   const p = c1.s;
   ok('worker prompt counts as no job list', mod.items(p) === 0 && mod.items(p.replace(/\n/g, '\r\n')) === 0);
