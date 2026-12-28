@@ -44,6 +44,7 @@ Plan: <plan.md özeti, ilk 12 hane; plansız işte "yok">
 Taban: <başlangıç commit'i>
 Yazılacak: <virgülle dosya ya da klasör, köke göre>
 Kabul: <tek komut>
+Boy: <küçük | orta | büyük>
 Rapor: <tam yol>
 ```
 
@@ -87,22 +88,51 @@ Kanca muafiyeti: `Kök:` ve `Görevin:` satırlarıyla başlayan istem iş liste
 
 - **Codex:** birincil yol belgeli `codex app-server --stdio` > `account/rateLimits/read`. Tek istek, süreç hemen kapanır (bu makinede denendi, 0,6 saniye, 0 token). Pencere süre alanından tanınır. Olmazsa oturum dosyası, "yedek" etiketi ve tarihiyle.
 - **Claude:** terminalde statusline'dan; masaüstünde yönetici `get_usage` çağırıp yazar.
-- **Antigravity:** sahip söyler: `bus.js limit antigravity 60 80`, tek sayı ya da `yok` (hesap türünde o pencere olmayabilir).
+- **Antigravity:** `agy usage --json`, Google'ın betikler için belgelediği komut ([inceleme](../2026-12-28-antigravity-limiti/rapor-claude.md)). Yalnız dağıtımda bir kez, 10 saniye sınırıyla; zamanlayıcıyla yoklanmaz, giriş başlatılmaz, ham hata ve hesap adı kaydedilmez. İşin model grubunun kovası okunur. Tek başarılı canlı denemeden sonra açılır.
+- **Antigravity, yedek:** CLI yoksa ya da okuma başarısızsa sahip söyler: `bus.js limit antigravity 60 80` (5 saatlik ve haftalık kalan), tek sayı ya da `yok`.
 - Her değerin yaşı yazılır. Sıfırlanması geçmiş, eksik ya da 5 saatten eski değer "bilinmiyor" görünür.
 
-Kural: önce işi yapabilecek ajanlar seçilir. Onların arasında büyük parça, küçük olan penceresinde daha çok yeri kalana gider. Limiti dolmuş ajana iş verilmez. "Bilinmiyor" tek başına ne iş getirir ne engeller; yönetici bunu sahibe söyler. Sabit yüzde eşiği yok: farklı sağlayıcıların yüzdesi aynı işi ölçmez, eşik gerekirse canlı denemenin verisinden çıkar.
+### Kalibrasyon
+
+Ajanların %1'i eşit değil. Ortak ölçü token değil, **iş birimi**: küçük görev 1, orta 3, büyük 8 birim. Büyüklüğü yönetici görevi yazarken `Boy:` alanına yazar.
+
+- `is.js gorev` ve `is.js kabul` o ajanın limitini okur; aradaki fark, görevin kaç puan (5 saatlik limitin %1'i) yediğidir. Kayıt: ajan, model, çaba, boy, puan.
+- **Birim fiyatı:** aynı ajan ve modelin son 10 kaydında puan/birim ortancası. Model ya da çaba değişince sayım baştan başlar.
+- Pencere arada sıfırlandıysa, limit okunamadıysa ya da o ajanda aynı anda başka iş koştuysa kayıt hesaba girmez.
+- 3 kayıttan azsa tablo "ölçülmedi" der, ham yüzdeyi gösterir. Token'dan tahmin üretilmez: ölçümde Claude ve Codex'in puan başına tokenı farklı çıktı, ama bu iş farkını göstermiyor ([ölçüm](kalibrasyon.md)).
+- Tablo kalan yüzdenin yanına **kalan iş birimini** yazar: kalan puan / birim fiyatı. Haftalık pencere için aynı hesap ayrıca yapılır; küçük olan sayılır.
+- Varsayılan modeller: Claude Opus 5.6, Codex 6.2 Sol medium, Antigravity Neon medium.
+
+Kural: önce işi yapabilecek ajanlar seçilir. Onların arasında büyük parça, kalan iş birimi çok olana gider; ölçüm yoksa küçük penceresinde daha çok yeri kalana. Yönetici kendi payını en son ayırır: planlama, kabul ve birleştirme de onun limitinden gider. Limiti dolmuş ajana iş verilmez. "Bilinmiyor" tek başına ne iş getirir ne engeller; yönetici bunu sahibe söyler. Sabit yüzde eşiği yok.
 
 Tablo yalnız dağıtımda okunur, her turda değil.
 
-## 7. Yapım Sırası
+## 7. Yöneticinin Sırası
+
+Yönetici önce istem mi yazsın, önce kendisi mi baksın? Sabit cevabı yok, her işte seçilir:
+
+| Yol | Kazanç | Kayıp |
+|---|---|---|
+| Önce istem | Üç ajan aynı anda çalışır; işçi yöneticinin bulgusundan etkilenmez, bağımsız bakar | İstem isabetsizse işçinin limiti ve sahibin taşıması boşa gider |
+| Önce bakış | İstem isabetli, parçalar doğru bölünür | İşçiler bekler, sahip de bekler |
+
+Ölçü tek soru: **"Bulacağım şey görev metnini değiştirir mi?"**
+
+- **Hayır** (araştırma, bağımsız inceleme, sınırları belli parçalar): önce istem. Yönetici istemleri verir, sonra kendi payını yapar.
+- **Evet** (kök nedeni bilinmeyen hata, bölünmesi belirsiz iş): kısa bakış. O soru cevaplanınca durulur, istemler hemen yazılır, işin kalanı paralel yürür.
+- **Emin değilse** kısa bakış; en çok 5 araç çağrısı.
+
+İstemler hazır olur olmaz sahibe gösterilir, kapanışta yinelenir. Yönetici seçtiği yolu tek cümleyle söyler. Bir işin sonucu ötekinin girdisiyse paralellik zorlanmaz.
+
+## 8. Yapım Sırası
 
 | Adım | Parça | Kabul |
 |---|---|---|
 | 1 | `core/scripts/is.js`: `yeni`, `gorev`, `kabul`, `durum`; `mod.js` ve `dur.js` muafiyeti | Eksik alan, olmayan ya da gitignore'daki yol, çakışan `Yazılacak` reddedilir; plan değişince görev ve onay düşer; alan dışı yazma yakalanır; muaf istem 0 iş sayılır, sıradan istemler eskisi gibi sayılır |
 | 2 | Canlı deneme A: tek işçi, tek görev | Rapor geldi, kabul komutu yönetici elinde geçti |
-| 3 | `bus.js limit` | Belgedeki örnekte eksik pencere ve birden çok limit grubu doğru okunur; bayat değer "bilinmiyor" |
-| 4 | `mod.arastirma` notuna onay adımı; `yordam.md`, Antigravity ve Codex kural metinleri | Not yalnız yeni projenin ilk isteminde çıkar; tek ajanda ek metin 0 bayt |
-| 5 | Canlı deneme B: iki işçi, ayrık dosyalar | Sahibin taşıdığı satır sayısı ve harcanan token yazılır |
+| 3 | `bus.js limit` | Belgedeki örnekte eksik pencere ve birden çok limit grubu doğru okunur; bayat değer "bilinmiyor"; `agy` yok, girişsiz ve zaman aşımı durumları yedeğe düşer; birim fiyatı örnek kayıtlardan doğru çıkar, 3 kayıttan azda "ölçülmedi" |
+| 4 | `mod.arastirma` notuna onay adımı; `yordam.md` (§7 sırası dahil), Antigravity ve Codex kural metinleri | Not yalnız yeni projenin ilk isteminde çıkar; tek ajanda ek metin 0 bayt |
+| 5 | Canlı deneme B: iki işçi, ayrık dosyalar | Sahibin taşıdığı satır sayısı, harcanan token ve ajan başına puan yazılır |
 
 1-4 bir sürüm; sürüm, deneme A geçmeden çıkmaz.
 

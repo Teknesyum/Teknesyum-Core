@@ -1,4 +1,4 @@
 Karar: ONAY
-Plan: 6702faefb081
+Plan: 00716bf8ec94
 
-Planı yazan benim; bu onay bağımsız bir denetim sayılmaz. En zayıf gördüğüm yer: Antigravity limiti elle girilecek ve alan dışı yazma ancak iş bittikten sonra yakalanacak.
+Ek maddeleri yönetici yazdı; önceki metnin onayı 6702faefb081 özetiyleydi.

@@ -398,5 +398,6 @@ Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > pl
 
 - [x] A. Araştırma ve plan.
 - [ ] B. Onay: ikinci turda Claude, Antigravity ve Codex ONAY verdi ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)); sahip büyük oranda onayladı, limit sorusunu açtı (B2). Bitmeden kod yazılmaz.
-- [ ] B2. Antigravity limiti resmi yoldan okunur mu: [Claude'un bulgusu](isler/2026-12-28-antigravity-limiti/rapor-claude.md) var, Antigravity ve Codex raporu bekleniyor.
+- [x] B2. Antigravity limiti resmi yoldan okunuyor (`agy usage --json`); üç rapor: [klasör](isler/2026-12-28-antigravity-limiti/). Canlı deneme CLI kurulumunu bekliyor.
+- [ ] B3. Sahibin eklediği kalibrasyon ve yönetici sırası plana girdi (`00716bf8ec94`); Antigravity, Codex ve sahip onayı bekleniyor.
 - [ ] C. Yapım: plandaki 7. bölüm sırası. Proje iskeleti ayrı iş: [taslak](isler/2026-12-28-proje-iskeleti/plan.md).

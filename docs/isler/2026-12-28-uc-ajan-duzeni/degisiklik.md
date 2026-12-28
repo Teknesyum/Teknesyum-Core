@@ -19,3 +19,15 @@ Kaynak: [onay-antigravity.md](onay-antigravity.md), [onay-codex.md](onay-codex.m
 | İkisi | "Birden çok ajan" tek başına büyük iş değil | | Alındı, §1 |
 
 Reddedilen itiraz yok. Yöneticinin eklediği: plan özeti LF'ye çevrilmiş metinden alınır, yoksa git'in satır sonu çevirisi onayı düşürürdü.
+
+## Üçüncü Metin: Sahibin Ekledikleri
+
+İki ajan `6702faefb081` metnini onaylamıştı. Sahip iki konu ekledi, limit araştırması da bir satırı değiştirdi:
+
+| Kimden | Ne | Nerede |
+|---|---|---|
+| Sahip | Ajanların %1'i eşit değil, son kullanıma göre kalibre edilsin | §6 Kalibrasyon, §3 `Boy:` alanı, [ölçüm](kalibrasyon.md) |
+| Sahip | Yönetici önce istem mi yazsın önce kendisi mi baksın, kendi seçsin | §7 |
+| Araştırma | Antigravity limiti `agy usage --json` ile okunabiliyor | §6, [inceleme](../2026-12-28-antigravity-limiti/rapor-claude.md) |
+
+Yapım sırası §8 oldu. Kalan metin aynı.
