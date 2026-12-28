@@ -397,5 +397,6 @@ Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde 
 Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > plan teyidi"; "herkes onay verince proje inşa edilmeye başlanabilir". Kâğıtlar: [plan](isler/2026-12-28-uc-ajan-duzeni/plan.md), [araştırma](isler/2026-12-28-uc-ajan-duzeni/arastirma.md).
 
 - [x] A. Araştırma ve plan.
-- [ ] B. Onay: ikinci turda Claude, Antigravity ve Codex ONAY verdi ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)); sahibin onayı bekleniyor. Bitmeden kod yazılmaz.
+- [ ] B. Onay: ikinci turda Claude, Antigravity ve Codex ONAY verdi ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)); sahip büyük oranda onayladı, limit sorusunu açtı (B2). Bitmeden kod yazılmaz.
+- [ ] B2. Antigravity limiti resmi yoldan okunur mu: [Claude'un bulgusu](isler/2026-12-28-antigravity-limiti/rapor-claude.md) var, Antigravity ve Codex raporu bekleniyor.
 - [ ] C. Yapım: plandaki 7. bölüm sırası. Proje iskeleti ayrı iş: [taslak](isler/2026-12-28-proje-iskeleti/plan.md).

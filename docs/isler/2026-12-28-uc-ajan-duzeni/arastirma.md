@@ -42,7 +42,7 @@ Depo kitapları `docs/kutuphane/eklenti/` altında; web kaynakları arama özeti
 | Codex | `~/.codex/sessions/**/rollout-*.jsonl` içindeki `rate_limits`: 5 saatlik (`window_minutes` 300) ve haftalık (10080) yüzde, sıfırlanma saati | Bu makinede okundu. 0 token. Son Codex turu kadar taze. |
 | Claude, terminal | statusline girdisinde `rate_limits.five_hour` ve `seven_day` ([belge](https://code.claude.com/docs/en/statusline)) | Belgede var. Masaüstü uygulaması statusline çizmiyor. |
 | Claude, masaüstü | Uygulamanın `get_usage` aracı: 5 saatlik ve haftalık yüzde | Çağrıldı, çalıştı. Yalnız model çağırabilir; kanca ya da betik çağıramaz. |
-| Antigravity | Ayarlar > Models & Usage ekranı, CLI'da `/usage` (uygulamanın yerel kılavuzu) | Betikle okunacak resmi yol bulunamadı; [resmi API isteği](https://discuss.ai.google.dev/t/feature-request-official-read-only-quota-api-for-third-party-apps/188769) forumda duruyor. |
+| Antigravity | `agy usage --json` ([Google belgesi](https://antigravity.google/docs/cli/commands/usage/)); CLI kurulu olmalı | Düzeltme: ilk sürümde "resmi yol bulunamadı" yazıyordu, yanlıştı. İnceleme: [antigravity limiti](../2026-12-28-antigravity-limiti/rapor-claude.md) |
 
 Antigravity için topluluk araçları, yerel sunucunun oturum anahtarını süreç satırından çekip belgesiz bir uca soruyor. Önerilmiyor: kimlik bilgisine dokunur, sürüm değişince kırılır, bayat değer döndürdüğü yazılmış. Yerine sahip yüzdeyi bir kez söyler, Core saatiyle yazar.
 
