@@ -397,5 +397,5 @@ Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde 
 Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > plan teyidi"; "herkes onay verince proje inşa edilmeye başlanabilir". Kâğıtlar: [plan](isler/2026-12-28-uc-ajan-duzeni/plan.md), [araştırma](isler/2026-12-28-uc-ajan-duzeni/arastirma.md).
 
 - [x] A. Araştırma ve plan.
-- [ ] B. Onay: Antigravity, Codex, sonra sahip. Bitmeden kod yazılmaz.
-- [ ] C. Yapım: plandaki 8. bölüm sırası.
+- [ ] B. Onay: ilk tur iki REVİZYON, plan güncellendi ([değişiklik](isler/2026-12-28-uc-ajan-duzeni/degisiklik.md)); ikinci tur Antigravity, Codex, sonra sahip. Bitmeden kod yazılmaz.
+- [ ] C. Yapım: plandaki 7. bölüm sırası. Proje iskeleti ayrı iş: [taslak](isler/2026-12-28-proje-iskeleti/plan.md).

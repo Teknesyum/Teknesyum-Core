@@ -1,4 +1,4 @@
 Karar: ONAY
-Plan: 1e57e6d8d3f3
+Plan: 6702faefb081
 
-Planı yazan benim; bu onay bağımsız bir denetim sayılmaz. En zayıf gördüğüm yerler: Antigravity limiti elle girilecek, limit eşikleri (%50, %20) ölçüme değil tahmine dayanıyor.
+Planı yazan benim; bu onay bağımsız bir denetim sayılmaz. En zayıf gördüğüm yer: Antigravity limiti elle girilecek ve alan dışı yazma ancak iş bittikten sonra yakalanacak.

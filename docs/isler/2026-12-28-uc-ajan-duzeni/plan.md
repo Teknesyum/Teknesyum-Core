@@ -1,53 +1,67 @@
-# Plan: Üç Ajanlı Çalışma Düzeni
+# Plan: Üç Ajanlı Çalışma Düzeni (Tur 2)
 
-Durum: onay bekliyor. Dayanak: [arastirma.md](arastirma.md). Dört onay (Claude, Antigravity, Codex, sahip) gelmeden kod yazılmaz.
+Durum: ikinci onay turu. Dayanak: [arastirma.md](arastirma.md). İlk turun itirazları ve cevapları: [degisiklik.md](degisiklik.md). Antigravity, Codex ve sahip onaylamadan kod yazılmaz.
 
 ## Sabit Kısıtlar
 
 - Her turda yüklenen yeni metin yok. Tek ajanla çalışan projede maliyet 0 token.
 - Sahip uzun metin taşımaz; istem en çok 5 satır.
-- Yeni bağımlılık, sunucu, arka plan süreci yok. Var olan kancalar ve `bus.js` genişler.
+- Yeni bağımlılık, sunucu, kalıcı arka plan süreci yok. Var olan kancalar ve `bus.js` genişler.
 
 ## 1. Ne Zaman Kullanılır
 
-| İş | Yol |
-|---|---|
-| Basit: istek açık, bir oturumda biter, geri alınır | Doğrudan yapılır. Dosya, onay, görev yok. |
-| Orta: 5+ dosya, tek ajan | `docs/plan.md` bölümü, sahip onayı (bugünkü K0) |
-| Büyük: yeni proje, mimari değişiklik ya da birden çok ajan | Araştırma > plan > üç ajan onayı > sahip onayı > yapım |
+Ölçü dosya sayısı değil, etki ve bağımlılık.
 
-Yolu ajan seçer. Kararsızsa küçük olanı seçer ve bir cümleyle söyler.
+| İş | Örnek | Yol |
+|---|---|---|
+| Basit: açık, geri alınabilir, bağımsız | 20 dosyalık mekanik değişiklik de olabilir | Doğrudan yapılır |
+| Orta: tasarım kararı var ama mimari net; işçilere bölünmüş olabilir | Net bir özelliği iki işçiye bölmek | Plan ve sahip onayı |
+| Büyük: yeni proje, mimari karar, geri dönüşü pahalı değişiklik, birbirine bağımlı teslimler | Tek dosyalık şema geçişi de olabilir | Araştırma > plan > üç ajan onayı > sahip onayı > yapım |
+
+Birden çok ajan tek başına işi büyük yapmaz. Beş dosya yalnız "plan gerekir mi" sorusunu sordurur. Yolu ajan seçer; kararsızsa küçük olanı seçer ve bir cümleyle söyler.
 
 ## 2. İş Klasörü
 
-Büyük işin her kâğıdı tek klasörde, git'te:
+İşin her kâğıdı tek klasörde, git'te:
 
 ```
 docs/isler/<tarih>-<ad>/
-  arastirma.md
-  plan.md
-  onay-claude.md  onay-antigravity.md  onay-codex.md
+  arastirma.md  plan.md
+  onay-<ajan>.md
   gorev-01-codex.md        rapor-01-codex.md
   gorev-02-antigravity.md  rapor-02-antigravity.md
 ```
 
-Her dosyanın tek yazarı var, bu yüzden çakışma olmaz. `.claude/bus/` canlı durum için kalır. `docs/raporlar/` işe bağlı olmayan raporlar için kalır.
+Her dosyanın tek yazarı var. `.claude/bus/` canlı durum için, `docs/raporlar/` işe bağlı olmayan raporlar için kalır.
 
 ## 3. Görev Ve Rapor
 
-Görev dosyası: `Kök` (tam yol), amaç, okunacaklar, yazabileceği dosyalar, dokunmayacağı yerler, kabul komutu, rapor yolu.
+Görev dosyası, betiğin okuyacağı sabit alanlarla başlar; serbest metin altındadır:
 
-Rapor dosyası: `Durum: BİTTİ | TAKILDI`, değişen dosyalar, kabul komutunun ham çıktısı, plandan sapma, açık soru. Özet sayı yazılmaz; sayı çıktının içindedir.
+```
+Kök: <tam yol>
+Plan: <plan.md özeti, ilk 12 hane; plansız işte "yok">
+Taban: <başlangıç commit'i>
+Yazılacak: <virgülle dosya ya da klasör, köke göre>
+Kabul: <tek komut>
+Rapor: <tam yol>
+```
+
+Rapor dosyası: `Durum: BİTTİ | TAKILDI`, kabul komutunun ham çıktısı, plandan sapma, açık soru. Özet sayı yazılmaz; sayı çıktının içindedir.
 
 Kurallar:
 
-1. İşçi yalnız kendi dosyalarına yazar, commit atmaz. Yönetici kabul komutunu kendisi koşar, sonra commit'ler.
-2. Açık iki görev aynı dosyayı yazamaz. Kaçınılmazsa ikinci görev ayrı worktree'de koşar.
-3. Bir görev en çok bir kez geri döner. İkinci redde yönetici işi kendisi bitirir ya da sahibe sorar.
+1. İşçi yalnız `Yazılacak` alanına ve raporuna yazar, commit atmaz.
+2. İşçi başlarken plan özetini sınar. Plan değişmişse ya da kendi alanında başkasının commit'lenmemiş değişikliği varsa işe başlamaz, rapora `TAKILDI` yazar.
+3. Aynı dosyayı isteyen iki görev sıraya konur. Paralellik şartsa ikincisi ayrı worktree'de koşar; birleşince testler yeniden koşar.
+4. Görev çıkarken git durumu kaydedilir. Kabulde `is.js kabul` son durumu onunla karşılaştırır: yeni, silinen, taşınan ve testin ürettiği dosyalar dahil, alan dışına yazılmışsa söyler. Sonra yönetici kabul komutunu kendisi koşar ve commit'ler.
+5. Bir görev en çok bir kez geri döner. İkinci redde yönetici işi kendisi bitirir ya da sahibe sorar.
+
+Bu denetim sonradan yakalar, yazmayı engellemez.
 
 ## 4. Taşıma
 
-**Aşama 1, kopyala yapıştır.** `is.js gorev` dosyayı sınar, geçerse şu istemi basar:
+`is.js gorev` dosyayı sınar, geçerse şu istemi basar:
 
 ```
 Kök: C:\...\Proje
@@ -58,66 +72,39 @@ Bitince bana yalnız durumu ve raporun tam yolunu yaz.
 
 İşçinin cevabı iki satırdır; sahip onu Claude'a yapıştırır.
 
-**Aşama 2, tek kelime.** Dosyaların yeri belli olduğu için yapıştırmaya gerek kalmaz. Sahip işçiye `görev` yazar, kanca o ajanı bekleyen dosyanın yolunu ekler. Claude'a `rapor` yazar, kanca yeni raporların yolunu ekler. Bedeli: yalnız o kelime yazılınca ~40 token (tahmin). Aşama 1 canlıda çalıştıktan sonra yapılır.
+Kanca muafiyeti: `Kök:` ve `Görevin:` satırlarıyla başlayan istem iş listesi sayılmaz (`mod.js`), o turun kapanışında tam yol bağlantı istenmez (`dur.js`). Yasak komut listesi bu istemlerde de aynen geçerlidir.
 
 ## 5. Onay
 
-- Onay dosyasının başı: `Karar: ONAY` ya da `Karar: REVİZYON`, sonra `Plan: <plan.md özeti>` (sha256'nın ilk 12 hanesi).
-- Plan değişirse eski onaylar kendiliğinden düşer; `is.js durum` bunu gösterir.
+- Onay dosyasının başı: `Karar: ONAY` ya da `Karar: REVİZYON`, sonra `Plan: <özet>`. Özet, satır sonları LF'ye çevrilmiş metnin sha256'sıdır; böylece git'in CRLF çevirisi onayı düşürmez.
+- Plan değişirse eski onaylar düşer. Gönderimde ve kabulde özet yeniden sınanır, bu yüzden önceden kopyalanmış görev de yakalanır.
 - Revizyon en çok iki tur. Hâlâ anlaşma yoksa görüşler yan yana sahibe gider, kararı o verir.
-- Sahip en son onaylar. Onayı yalnız sohbette kendi sözüyle verir; dosyadaki bir satır onun yerine geçmez.
+- Sahip en son, sohbette kendi sözüyle onaylar; dosyadaki bir satır onun yerine geçmez.
 
 ## 6. Limite Göre Dağıtım
 
-`bus.js limit` üç ajanın kalanını tek tabloda basar:
+`bus.js limit` üç ajanın kalanını tek tabloda basar. Limit hesaba ait olduğu için kayıt projede değil, kullanıcının `~/.claude/teknesyum/` klasöründe durur.
 
-- Codex: oturum dosyasından okunur.
-- Claude: terminalde statusline'dan yazılır; masaüstünde yönetici `get_usage` çağırıp yazar.
-- Antigravity: sahip söyler (`bus.js limit antigravity 60 80`: kalan 5 saatlik, haftalık).
-- Her değerin yanında yaşı durur. Sıfırlanma saati geçmiş ya da 5 saatten eski değer "bilinmiyor" sayılır.
+- **Codex:** birincil yol belgeli `codex app-server --stdio` > `account/rateLimits/read`. Tek istek, süreç hemen kapanır (bu makinede denendi, 0,6 saniye, 0 token). Pencere süre alanından tanınır. Olmazsa oturum dosyası, "yedek" etiketi ve tarihiyle.
+- **Claude:** terminalde statusline'dan; masaüstünde yönetici `get_usage` çağırıp yazar.
+- **Antigravity:** sahip söyler: `bus.js limit antigravity 60 80`, tek sayı ya da `yok` (hesap türünde o pencere olmayabilir).
+- Her değerin yaşı yazılır. Sıfırlanması geçmiş, eksik ya da 5 saatten eski değer "bilinmiyor" görünür.
 
-Kalan = 5 saatlik ile haftalıktan küçük olanı. Kural:
+Kural: önce işi yapabilecek ajanlar seçilir. Onların arasında büyük parça, küçük olan penceresinde daha çok yeri kalana gider. Limiti dolmuş ajana iş verilmez. "Bilinmiyor" tek başına ne iş getirir ne engeller; yönetici bunu sahibe söyler. Sabit yüzde eşiği yok: farklı sağlayıcıların yüzdesi aynı işi ölçmez, eşik gerekirse canlı denemenin verisinden çıkar.
 
-| Kalan | Verilecek iş |
-|---|---|
-| %50 üstü | Büyük |
-| %20-50 | Orta ya da küçük |
-| %20 altı | İş verilmez; sıfırlanmaya 1 saatten az varsa bekletilir |
-| Bilinmiyor | Orta |
+Tablo yalnız dağıtımda okunur, her turda değil.
 
-Önce iş ajana uygun mu diye bakılır, limit eşitliği bozar. Tablo yalnız dağıtım yapılırken okunur, her turda değil.
-
-## 7. Proje İskeleti
-
-`scaffold.js iskelet` yalnız yeni projede koşar, var olan dosyaya dokunmaz:
-
-```
-src/        kod
-locales/    tr.json, en.json: ekranda görünen bütün metin
-theme/      renk, yazı tipi, boşluk, hareket; kaynağı teknesyum-ui jetonları
-assets/     ikon, görsel, yazı tipi dosyaları
-tests/
-docs/       isler/, raporlar/
-etc/        uygulamanın yardımcı yapılandırması
-AGENTS.md   en çok 20 satır; CLAUDE.md yalnız @AGENTS.md
-```
-
-- Yeni dil, `locales/` içine bir dosya; yeni tema, `theme/` içine bir dosya. Kod değişmez.
-- Dilin kendi düzeni kazanır (Cargo, WPF). İskelet boş klasör açmaz, türün gerektirdiğini kurar.
-- Denetim: diller arasında eksik anahtar ve kod içinde sabit renk ya da yazı tipi. Arayüz tarafı teknesyum-ui tarayıcısında kalır, Core kopyalamaz.
-
-## 8. Yapım Sırası
+## 7. Yapım Sırası
 
 | Adım | Parça | Kabul |
 |---|---|---|
-| 1 | `core/scripts/is.js`: `yeni`, `gorev`, `durum` | Eksik yol, gitignore'daki yol, kabul komutu olmayan görev ve çakışan dosya reddedilir; plan değişince onay düşer |
-| 2 | `bus.js limit` | Örnek Codex oturumundan doğru yüzde; bayat değer "bilinmiyor" |
-| 3 | `mod.arastirma` notuna onay adımı; `yordam.md`, AG ve Codex kural metinleri | Not yalnız yeni projenin ilk isteminde çıkar; tek ajanda ek metin 0 bayt |
-| 4 | `scaffold.js iskelet` | Boş klasörde kurar, dolu klasörde hiçbir dosyayı değiştirmez |
-| 5 | Canlı deneme: gerçek küçük bir iş üç ajanla | Üç rapor, sahibin taşıdığı satır sayısı ve harcanan token yazılır |
-| 6 | Aşama 2 (`görev` ve `rapor` kelimeleri) | Kelime yoksa 0 bayt |
+| 1 | `core/scripts/is.js`: `yeni`, `gorev`, `kabul`, `durum`; `mod.js` ve `dur.js` muafiyeti | Eksik alan, olmayan ya da gitignore'daki yol, çakışan `Yazılacak` reddedilir; plan değişince görev ve onay düşer; alan dışı yazma yakalanır; muaf istem 0 iş sayılır, sıradan istemler eskisi gibi sayılır |
+| 2 | Canlı deneme A: tek işçi, tek görev | Rapor geldi, kabul komutu yönetici elinde geçti |
+| 3 | `bus.js limit` | Belgedeki örnekte eksik pencere ve birden çok limit grubu doğru okunur; bayat değer "bilinmiyor" |
+| 4 | `mod.arastirma` notuna onay adımı; `yordam.md`, Antigravity ve Codex kural metinleri | Not yalnız yeni projenin ilk isteminde çıkar; tek ajanda ek metin 0 bayt |
+| 5 | Canlı deneme B: iki işçi, ayrık dosyalar | Sahibin taşıdığı satır sayısı ve harcanan token yazılır |
 
-1-3 bir sürüm, 4 ayrı sürüm. 6, adım 5'in ölçümüne bağlı.
+1-4 bir sürüm; sürüm, deneme A geçmeden çıkmaz.
 
 ## Maliyet (tahmin, adım 5'te ölçülecek)
 
@@ -127,6 +114,11 @@ AGENTS.md   en çok 20 satır; CLAUDE.md yalnız @AGENTS.md
 | Yeni proje notundaki ek | proje başına bir kez | ~60 |
 | Görev yazmak, raporu okumak | görev başına | ~1.500 |
 | Plan onayı | büyük iş başına, ajan başına | ~10-20 bin, o ajanın kendi limitinden |
+
+## Bu Plandan Çıkanlar
+
+- **Proje iskeleti:** ayrı iş oldu: [proje iskeleti planı](../2026-12-28-proje-iskeleti/plan.md).
+- **Tek kelimeyle taşıma (`görev`, `rapor`):** deneme B'den sonra değerlendirilir. Önkoşul: üst klasörde açılan Antigravity'nin doğru projeyi bulması.
 
 ## Bilerek Yapılmayanlar
 
