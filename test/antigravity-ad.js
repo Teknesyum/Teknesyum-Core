@@ -96,6 +96,15 @@ function runTests({ ok, sweep }) {
     ad.apply('ag-n1', '--- Uc', true, fake('elle'));
     ad.apply('ag-n1', '--- Dort', true, fake('oldu'));
     ok('antigravity: a hand-set name ends renaming', calls.length === 4);
+    ad.apply('ag-n7', '--- Dokuz', true, fake('ortam-yok'));
+    let eski;
+    const gor = (s, b, a) => { eski = a; return 'oldu'; };
+    ad.apply('ag-n7', '', false, gor, true);
+    ok('antigravity: right after the request the title the app wrote itself is replaced', eski === '*', eski);
+    ad.apply('ag-n8', '--- On', true, fake('ortam-yok'));
+    lib.write(lib.stateFile('baslik-agy-ag-n8'), { ...lib.read(lib.stateFile('baslik-agy-ag-n8')), at: Date.now() - 3600000 });
+    ad.apply('ag-n8', '', false, gor, true);
+    ok('antigravity: a late command respects the title it finds', eski === undefined, eski);
     const soru = ad.apply('ag-n3', '--- Alti', true, fake('ortam-yok'));
     ok('antigravity: without the address the agent is asked once', /--session ag-n3/.test(soru) && ad.apply('ag-n3', '--- Alti', true, fake('ortam-yok')) === '', soru);
     ok('antigravity: outside the desktop app nothing is asked', ad.apply('ag-n6', '--- Sekiz', false, fake('ortam-yok')) === '');

@@ -627,7 +627,7 @@ function arastirma(j, prompt) {
 
 function handle(j) {
   if (j.hook_event_name !== 'UserPromptSubmit') return '';
-  const prompt = String(j.prompt || '');
+  const prompt = j._host === 'codex' ? String(j.prompt || '').replace(/\\+(?=\r?$)/gm, '') : String(j.prompt || '');
   if (EVENT.test(prompt)) {
     const a = asked(j);
     return a ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: a } }) : '';

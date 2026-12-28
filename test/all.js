@@ -637,6 +637,8 @@ function testLanguage(root) {
     fs.mkdirSync(path.join(bosT0, '.git'));
     const g1 = md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '01'), null);
     ok('a worker session is named after its task', g1 === '--- Proje Iskeleti G01' || g1 === '--- Proje İskeleti G01', g1);
+    const ters = JSON.parse(md.handle({ hook_event_name: 'UserPromptSubmit', _host: 'codex', session_id: 'ters-bolu-' + Date.now(), cwd: bosT0, prompt: istem('proje-iskeleti', '05').replace(/\n/g, '\\\n') }) || '{}');
+    ok('a worker prompt whose lines Codex ends with a backslash keeps its task name', / G05$/.test((ters.hookSpecificOutput || {}).sessionTitle || ''), JSON.stringify(ters));
     ok('and does not take the T0 seat', md.yonetici(bosT0, 'baska', true, '', 'codex') === true);
     ok('the next task renames it', / G02$/.test(md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '02'), null)));
     ok('a worker title the owner set stays', md.ad({ session_id: ws, cwd: bosT0, _host: 'codex', session_title: 'Benim' }, istem('proje-iskeleti', '03'), null) === '');

@@ -1,14 +1,14 @@
-Karar: REVİZYON
-Plan: 0d88afdbb1f9
+Karar: ONAY
+Plan: 01b54c9ce12b
 
-### Yapımı Engelleyen Kusurlar
+### İkinci Tur Kontrolleri
 
-1. **WPF `CodingSeb.Localization.JsonFileLoader` biçim uyumsuzluğu (`plan.md:27-28`, `arastirma-ceviri.md:19`):** `JsonFileLoader` dil başına ayrı `locales/tr.json` dosyasını değil, yaprakta dil kodu tutan `*.loc.json` biçimini (`{"k":{"tr":"..","en":".."}}`) okur (https://www.nuget.org/packages/CodingSeb.Localization.JsonFileLoader). `Jeek.Avalonia.Localization` ise iç içe `en.json` destekler (https://www.nuget.org/packages/Jeek.Avalonia.Localization). **Düzeltme:** WPF şablonuna `locales/<dil>.json` okuyan küçük özel `ILocalizationFileLoader` ekle ya da `System.Text.Json` tabanlı ince bir WPF yükleyicisi kullan.
-2. **§6 kabul ve sıra çelişkisi (`plan.md:53-59`):** "İkinci bir tema dosyası koda dokunmadan ekranda görünür" kabulü adım 3'e (Teknesyum-UI taraması) bağlı; adım 1–2 bittiğinde geçemez. **Düzeltme:** Kabulü Core (iskelet + 3. dil + denetim) ve Teknesyum-UI (2. tema) olarak iki aşamaya böl.
+- **WPF yükleyici (§2):** Çözüldü. `JsonFileLoader` bırakılmış; şablondaki küçük yükleyici `locales/<dil>.json` okuyup anahtarları noktayla düzleştiriyor ve `LocalizationLoader.AddTranslation` ile kaydediyor.
+- **Sıra ve kabul çelişkisi (§6):** Kapandı. Core (Aşama A: iskelet, 3. dil, denetim) ile Teknesyum-UI (Aşama B: 2. tema ve `duration.fast.ms` testi) ayrılmış; §4'teki sözleşme ve tek tema notuyla tutarlı.
+- **Tek dosyayla yeni dil (§2):** Dört hedefte de sağlanıyor (web `import.meta.glob`, Rust `build.rs` + `locales/`, WPF/Avalonia `.csproj` `locales\*.json` jokeri).
+- **Fazla parça (§1, §2, §5):** Temizlendi. `etc/` ve `docs/` alt klasörleri ihtiyaçta açılıyor, web sarmalayıcısı kalktı, `CA1303` kapı değil.
 
 ### Küçük Notlar (Yapımda Dikkat)
 
-- **Yeni dil = tek dosya şartı (`plan.md:27,59`):** Web'de `import.meta.glob('../locales/*.json')`, WPF/Avalonia `.csproj`'da `locales\*.json` wildcard kopyalama olmazsa 3. dil dosyası kod/proje dosyasına dokunmadan yüklenmez; şablonlarda bunu sabitle.
-- **Yer tutucu sarmalayıcısı (`plan.md:29`):** `i18next` kendi `interpolation: { prefix: '{', suffix: '}' }` ayarıyla `{ad}` destekler; web'de ayrı sarmalayıcı fazladır. Rust'ta `{ad}` sarmalayıcısı `t!` makrosunun derleme zamanı anahtar kontrolünü kaybeder; Node denetimi bunu telafi etmelidir.
-- **Türkçe ve hafiflik (`plan.md:30,45-49`):** §2 kuralları ve §5 Node denetimi araştırmayla uyumlu; Rust'ta I/İ büyütme için `icu_casemap` yerine hafif özel fonksiyon not edilmeli, çoğulda `.one`/`.other` anahtar kuralı yazılmalı.
-- **Fazla parça (`plan.md:12-22`):** Boş klasör açılmayacaksa `etc/`, `docs/isler/`, `docs/raporlar/` ağaçta örnek dosya olmadan yer kaplıyor; yalnız ihtiyaç anında açılmalı.
+- **Yer tutucu tutarlılığı (§2 vs `degisiklik.md`):** Plan §2 tüm hedeflerde `{ad}` diyor; `degisiklik.md` ise .NET için `{0}` notu düşmüş. .NET hedeflerinde de `{ad}` korunacaksa 2–3 satırlık anahtar değiştirici ekle, `{0}` seçilirse §5 denetim betiğini buna göre hizala.
+- **Avalonia sürüm bağımlılığı (§2):** `Jeek.Avalonia.Localization` 12.7'nin Avalonia 12.x koşulu şablon `.csproj` paket sürümlerinde sabitlenmeli.

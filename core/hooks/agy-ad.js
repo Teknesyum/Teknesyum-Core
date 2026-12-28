@@ -4,6 +4,8 @@ const lib = require('./lib.js');
 
 const SERVICE = '/product.v1.ConversationService/';
 const TIMEOUT = 1500;
+const ILK = 5 * 60000;
+const HER = '*';
 
 function address(value) {
   const m = /^(127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})$/.exec(String(value || '').trim());
@@ -34,7 +36,7 @@ async function rename(conversationId, title, applied) {
   const found = await call('GetConversation', { conversationId });
   const now = ((found.conversation || found).annotations || {}).title || '';
   if (now === title) return 'oldu';
-  if (now && now !== applied) return 'elle';
+  if (now && applied !== HER && now !== applied) return 'elle';
   await call('UpdateConversation', { conversationId, annotations: { title } });
   return 'oldu';
 }
@@ -50,14 +52,15 @@ function ask(session) {
   return (s[lib.lang()] || s.en).replace('%F', () => __filename.replace(/\\/g, '/')).replace('%S', () => session);
 }
 
-function apply(session, generated, app = false, run = child) {
+function apply(session, generated, app = false, run = child, own = false) {
   const file = lib.stateFile('baslik-agy-' + lib.safe(session));
   const st = lib.read(file) || {};
   const title = generated || st.title;
   if (!title || (title === st.applied) || st.sonuc === 'elle') return '';
-  const sonuc = run(session, title, st.applied);
+  const taze = own && !st.applied && Date.now() - (st.at || 0) < ILK;
+  const sonuc = run(session, title, taze ? HER : st.applied);
   const soru = app && sonuc === 'ortam-yok' && st.soruldu !== title && /^[\w-]+$/.test(session);
-  lib.write(file, { title, applied: sonuc === 'oldu' ? title : st.applied, sonuc, soruldu: soru ? title : st.soruldu });
+  lib.write(file, { title, applied: sonuc === 'oldu' ? title : st.applied, sonuc, soruldu: soru ? title : st.soruldu, at: soru ? Date.now() : st.at });
   return soru ? ask(session) : '';
 }
 
@@ -65,7 +68,7 @@ if (require.main === module) {
   const own = process.argv[2] === '--session';
   if (!own) setTimeout(() => process.exit(0), TIMEOUT);
   if (own) {
-    apply(String(process.argv[3] || ''), '');
+    apply(String(process.argv[3] || ''), '', false, child, true);
     process.exit(0);
   }
   rename(...process.argv.slice(2)).then((s) => { process.stdout.write(s, () => process.exit(0)); }, () => process.exit(0));
