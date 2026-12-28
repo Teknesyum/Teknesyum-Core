@@ -1,0 +1,320 @@
+#!/usr/bin/env node
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { spawnSync } = require('child_process');
+const { read, write, safe, lang } = require('../hooks/lib.js');
+const METIN = require('../strings-is.json');
+const bus = require('../hooks/bus.js');
+
+const WIN = process.platform === 'win32';
+const AJANLAR = ['claude', 'codex', 'antigravity'];
+const ALANLAR = ['Kök', 'Plan', 'Taban', 'Yazılacak', 'Kabul', 'Boy', 'Rapor'];
+const BOYLAR = ['küçük', 'orta', 'büyük'];
+const GOREV = /^gorev-(\d+)-([a-z0-9-]+)\.md$/i;
+const DURUM = /^\s*Durum:\s*(BİTTİ|TAKILDI)\s*$/m;
+const KENDI = /^\.claude\/(bus\/|jobs[^/]*\.md$|acik\.md$|handoff\.md$)/i;
+
+const slash = (p) => String(p).replace(/\\/g, '/');
+const key = (p) => (WIN ? slash(p).toLowerCase() : slash(p));
+const text = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
+const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 12);
+const say = (k, map = {}) => (METIN[k][lang()] || METIN[k].en).replace(/%([A-Z])/g, (m, h) => (h in map ? String(map[h]) : m));
+
+class Ret extends Error {}
+const ret = (k, map) => { throw new Ret(say(k, map)); };
+
+function ozet(file) {
+  const s = text(file);
+  return s === null ? '' : sha(s.replace(/\r/g, ''));
+}
+
+function git(cwd, args, input) {
+  const r = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, input, encoding: 'utf8', windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
+  return { ok: r.status === 0, code: r.status, out: r.stdout || '' };
+}
+
+const need = (r) => (r.ok ? r.out : ret('git'));
+
+function tepe(kok) {
+  const r = git(kok, ['rev-parse', '--show-toplevel']);
+  return r.ok ? path.resolve(r.out.trim()) : '';
+}
+
+function kirli(top) {
+  const rows = need(git(top, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames'])).split('\0');
+  return rows.filter(Boolean).map((l) => l.slice(3));
+}
+
+function ozler(top, files) {
+  const out = {};
+  const var_ = [];
+  for (const f of files) {
+    let st = null;
+    try { st = fs.lstatSync(path.join(top, f)); } catch {}
+    if (st && st.isFile()) var_.push(f);
+    else out[f] = st ? 'klasör' : 'yok';
+  }
+  if (var_.length) {
+    const ids = need(git(top, ['hash-object', '--stdin-paths'], var_.join('\n') + '\n')).trim().split(/\r?\n/);
+    var_.forEach((f, i) => { out[f] = ids[i]; });
+  }
+  return out;
+}
+
+function agac(top, rev) {
+  const out = new Map();
+  for (const row of need(git(top, ['ls-tree', '-r', '-z', rev])).split('\0')) {
+    const m = /^\S+ \S+ (\S+)\t([\s\S]+)$/.exec(row);
+    if (m) out.set(m[2], m[1]);
+  }
+  return out;
+}
+
+const head = (top) => need(git(top, ['rev-parse', 'HEAD'])).trim();
+
+function foto(top) {
+  return { bas: head(top), oz: ozler(top, kirli(top)) };
+}
+
+const commitlenen = (top, once) => need(git(top, ['diff', '--name-only', '--no-renames', '-z', once.bas, 'HEAD'])).split('\0').filter(Boolean);
+
+function degisen(top, once) {
+  const simdi = kirli(top);
+  const hepsi = [...new Set([...simdi, ...commitlenen(top, once), ...Object.keys(once.oz)])];
+  const eski = agac(top, once.bas);
+  const yeni = ozler(top, hepsi);
+  return hepsi.filter((f) => (once.oz[f] || eski.get(f) || 'yok') !== yeni[f]).sort();
+}
+
+function oku(file) {
+  const abs = path.resolve(file);
+  const ad = GOREV.exec(path.basename(abs));
+  if (!ad) ret('ad', { F: abs });
+  const s = text(abs);
+  if (s === null) ret('dosyaYok', { F: abs });
+  const a = {};
+  for (const line of s.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const m = /^\s*([^:]+?)\s*:\s*(.*?)\s*$/.exec(line);
+    if (m && ALANLAR.includes(m[1]) && a[m[1]] === undefined) a[m[1]] = m[2];
+    if (ALANLAR.every((k) => a[k] !== undefined)) break;
+  }
+  const eksik = ALANLAR.filter((k) => !a[k] || /^<.*>$/.test(a[k]));
+  if (eksik.length) ret('eksik', { L: eksik.join(', ') });
+  return { file: abs, no: ad[1], ajan: ad[2].toLowerCase(), klasor: path.dirname(abs), metin: s, a };
+}
+
+function icinde(p, kok) {
+  const r = path.relative(kok, p);
+  return !!r && !r.startsWith('..') && !path.isAbsolute(r);
+}
+
+function alan(g, top) {
+  return g.a['Yazılacak'].split(',').map((x) => x.trim().replace(/^`|`$/g, '')).filter(Boolean).map((x) => {
+    const p = path.resolve(g.a['Kök'], x);
+    if (/[*?]/.test(x) || !icinde(p, g.a['Kök'])) ret('alan', { F: x });
+    return slash(path.relative(top, p));
+  });
+}
+
+const kapsar = (liste, f) => liste.some((x) => key(f) === key(x) || key(f).startsWith(key(x) + '/'));
+const cakisir = (a, b) => a.find((x) => kapsar(b, x) || b.some((y) => kapsar([x], y)));
+
+function dir(kok) {
+  return path.join(bus.busDir(kok), 'isler');
+}
+
+const kayit = (kok, file) => path.join(dir(kok), safe(sha(key(path.resolve(file)))) + '.json');
+
+function aciklar(kok) {
+  let list = [];
+  try { list = fs.readdirSync(dir(kok)).filter((f) => f.endsWith('.json')); } catch {}
+  return list.map((f) => read(path.join(dir(kok), f))).filter((r) => r && r.gorev);
+}
+
+function plan(g) {
+  const simdi = ozet(path.join(g.klasor, 'plan.md'));
+  if (g.a.Plan === 'yok') return simdi ? ret('planVar', { S: simdi }) : '';
+  if (!simdi) ret('planYok', { F: path.join(g.klasor, 'plan.md') });
+  if (simdi !== g.a.Plan) ret('planEski', { E: g.a.Plan, S: simdi });
+  return simdi;
+}
+
+function onaylar(klasor) {
+  const simdi = ozet(path.join(klasor, 'plan.md'));
+  let list = [];
+  try { list = fs.readdirSync(klasor).filter((f) => /^onay-.+\.md$/i.test(f)); } catch {}
+  return list.map((f) => {
+    const s = text(path.join(klasor, f)) || '';
+    const karar = (/^\s*Karar:\s*(ONAY|REVİZYON)\s*$/m.exec(s) || [])[1] || '?';
+    const oz = (/^\s*Plan:\s*`?([0-9a-f]{12})/m.exec(s) || [])[1] || '?';
+    return { f, karar, gecerli: karar === 'ONAY' && oz === simdi, eski: oz !== simdi };
+  });
+}
+
+function istem(g) {
+  return say('istem', { K: path.resolve(g.a['Kök']), G: g.file });
+}
+
+function gorev(file, opt) {
+  const g = oku(file);
+  const kok = g.a['Kök'];
+  if (!path.isAbsolute(kok) || !fs.existsSync(kok)) ret('kok', { F: kok });
+  if (!icinde(g.file, kok)) ret('kok', { F: kok });
+  const top = tepe(kok);
+  if (!top) ret('git');
+  if (!BOYLAR.includes(g.a.Boy)) ret('boy', { F: g.a.Boy });
+  if (!git(top, ['cat-file', '-e', g.a.Taban + '^{commit}']).ok) ret('taban', { F: g.a.Taban });
+  const rapor = path.resolve(g.a.Rapor);
+  if (!path.isAbsolute(g.a.Rapor) || !icinde(rapor, kok) || !fs.existsSync(path.dirname(rapor))) ret('rapor', { F: g.a.Rapor });
+  const yaz = alan(g, top);
+  const rel = (p) => slash(path.relative(top, p));
+  for (const f of [...yaz, rel(rapor), rel(g.file)]) if (git(top, ['check-ignore', '-q', '--', f]).code === 0) ret('gizli', { F: f });
+  const p = plan(g);
+  const onayIsi = yaz.every((f) => /^onay-.+\.md$/i.test(path.basename(f)) && key(path.dirname(path.join(top, f))) === key(g.klasor));
+  if (p && !onayIsi && !opt.sahip) {
+    const kotu = onaylar(g.klasor).filter((o) => !o.gecerli);
+    if (kotu.length) ret('onay', { L: kotu.map((o) => o.f + (o.karar === 'ONAY' ? ' (' + say('onayEski') + ')' : '')).join(', ') });
+  }
+  const benim = [...yaz, rel(rapor)];
+  for (const o of aciklar(kok)) {
+    if (key(o.gorev) === key(g.file)) continue;
+    const c = cakisir(benim, o.yaz);
+    if (c) ret('cakisma', { F: c, G: o.gorev });
+  }
+  const kf = kayit(kok, g.file);
+  const eski = read(kf);
+  if (eski && eski.ret >= 2) ret('ikinciRet');
+  if (!eski) {
+    const kir = kirli(top).filter((f) => kapsar(yaz, f));
+    if (kir.length) ret('kirli', { L: kir.join(', ') });
+  }
+  const foto_ = eski ? eski.foto : foto(top);
+  bus.seal(kok);
+  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : Date.now() });
+  return istem(g);
+}
+
+function alanDisi(kok, top, r) {
+  const dokunan = new Map();
+  for (const x of bus.readTouches(kok)) if (x.ts >= r.at) dokunan.set(key(x.file), String(x.host));
+  const oteki = aciklar(kok).filter((o) => key(o.gorev) !== key(r.gorev)).flatMap((o) => o.yaz);
+  const simdi = new Set(kirli(top));
+  const commitli = new Set(commitlenen(top, r.foto));
+  const iyi = [];
+  const kotu = [];
+  for (const f of degisen(top, r.foto)) {
+    if (KENDI.test(f) || (/^(.*\/)?docs\/isler\/[^/]+\/[^/]+$/i.test(f) && !/\/(onay|rapor)-[^/]*$/i.test(f))) continue;
+    if (kapsar(r.yaz, f)) { iyi.push(f); continue; }
+    if (kapsar(oteki, f) || (!simdi.has(f) && commitli.has(f))) continue;
+    const kim = dokunan.get(key(f));
+    if (kim && kim !== r.ajan) continue;
+    kotu.push(f);
+  }
+  return { iyi, kotu };
+}
+
+function kabul(file, opt) {
+  const g = oku(file);
+  const kok = g.a['Kök'];
+  const top = tepe(kok);
+  if (!top) ret('git');
+  const kf = kayit(kok, g.file);
+  const r = read(kf);
+  if (!r) ret('kayitYok');
+  if (sha(g.metin) !== r.metin) ret('gorevDegisti');
+  plan(g);
+  const rap = text(r.rapor);
+  if (rap === null || ozet(r.rapor) === r.raporOz) ret('raporYok', { F: r.rapor });
+  const d = DURUM.exec(rap);
+  if (!d) ret('raporDurum', { F: r.rapor });
+  if (d[1] === 'TAKILDI') ret('takildi', { F: r.rapor });
+  const dus = (k, map) => { write(kf, { ...r, ret: r.ret + 1 }); ret(k, map); };
+  const once = alanDisi(kok, top, r);
+  if (once.kotu.length) dus('disari', { L: once.kotu.join('\n  ') });
+  const c = spawnSync(g.a.Kabul, { cwd: kok, shell: true, encoding: 'utf8', windowsHide: true, timeout: opt.sure || 600000, maxBuffer: 64 * 1024 * 1024 });
+  const cikti = ((c.stdout || '') + (c.stderr || '')).trim().split(/\r?\n/).slice(-15).join('\n');
+  if (c.status !== 0) dus('komut', { C: c.status === null ? 'timeout' : c.status, O: cikti });
+  const sonra = alanDisi(kok, top, r);
+  if (sonra.kotu.length) dus('disari', { L: sonra.kotu.join('\n  ') });
+  fs.unlinkSync(kf);
+  const files = [...new Set([...sonra.iyi, slash(path.relative(top, g.file))])];
+  const oz = ozler(top, files);
+  for (const o of aciklar(kok)) write(kayit(kok, o.gorev), { ...o, foto: { ...o.foto, oz: { ...o.foto.oz, ...oz } } });
+  return say('gecti', { O: cikti, C: 'git add -- ' + files.map((f) => '"' + f + '"').join(' ') });
+}
+
+function birak(file) {
+  const abs = path.resolve(file);
+  try { fs.unlinkSync(kayit(path.dirname(abs), abs)); } catch { ret('kayitYok'); }
+  return say('birakildi', { F: abs });
+}
+
+function yeni(ad, ajanlar, cwd) {
+  const kok = bus.root(cwd);
+  const slug = String(ad || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!slug) ret('kullanim');
+  const kotu = ajanlar.find((a) => !AJANLAR.includes(a));
+  if (kotu) ret('ajan', { F: kotu, L: AJANLAR.join(', ') });
+  const isler = path.join(kok, 'docs', 'isler');
+  let var_ = [];
+  try { var_ = fs.readdirSync(isler).filter((d) => d === slug || d.replace(/^\d{4}-\d{2}-\d{2}-/, '') === slug).sort(); } catch {}
+  const n = new Date();
+  const gun = [n.getFullYear(), String(n.getMonth() + 1).padStart(2, '0'), String(n.getDate()).padStart(2, '0')].join('-');
+  const klasor = path.join(isler, var_.pop() || gun + '-' + slug);
+  fs.mkdirSync(klasor, { recursive: true });
+  const out = [klasor];
+  let no = fs.readdirSync(klasor).reduce((m, f) => Math.max(m, Number((GOREV.exec(f) || [])[1]) || 0), 0);
+  const taban = git(kok, ['rev-parse', '--short', 'HEAD']);
+  for (const a of ajanlar) {
+    no += 1;
+    const nn = String(no).padStart(2, '0');
+    const f = path.join(klasor, 'gorev-' + nn + '-' + a + '.md');
+    fs.writeFileSync(f, say('sablon', {
+      K: kok, P: ozet(path.join(klasor, 'plan.md')) || 'yok', T: taban.ok ? taban.out.trim() : '<commit>',
+      R: path.join(klasor, 'rapor-' + nn + '-' + a + '.md'), S: slash(__filename), D: path.join(klasor, 'plan.md'),
+    }), { encoding: 'utf8', flag: 'wx' });
+    out.push(f);
+  }
+  return out.join('\n');
+}
+
+function durum(cwd) {
+  const list = aciklar(bus.root(cwd));
+  if (!list.length) return say('bos');
+  return list.map((r) => {
+    const s = text(r.rapor);
+    const d = s !== null && ozet(r.rapor) !== r.raporOz ? (DURUM.exec(s) || [])[1] || '?' : say('bekliyor');
+    const p = (/^\s*Plan:\s*(\S+)/m.exec(text(r.gorev) || '') || [])[1];
+    const eski = p && p !== 'yok' && p !== ozet(path.join(path.dirname(r.gorev), 'plan.md'));
+    return r.ajan + ' · ' + d + (eski ? ' · ' + say('onayEski') : '') + ' · ' + r.gorev;
+  }).join('\n');
+}
+
+function run(argv, cwd) {
+  const bayrak = argv.filter((a) => a.startsWith('--'));
+  const [cmd, a, ...rest] = argv.filter((x) => !x.startsWith('--'));
+  const model = (bayrak.find((x) => x.startsWith('--model=')) || '').slice(8);
+  if (cmd === 'durum') return durum(cwd);
+  if (!a) ret('kullanim');
+  if (cmd === 'yeni') return yeni(a, rest, cwd);
+  const f = path.resolve(cwd, a);
+  if (cmd === 'ozet') return ozet(f) || ret('dosyaYok', { F: f });
+  if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model });
+  if (cmd === 'kabul') return kabul(f, {});
+  if (cmd === 'birak') return birak(f);
+  return ret('kullanim');
+}
+
+if (require.main === module) {
+  try {
+    process.stdout.write(run(process.argv.slice(2), process.cwd()) + '\n');
+  } catch (e) {
+    if (!(e instanceof Ret)) throw e;
+    process.stderr.write(e.message + '\n');
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { run, ozet, onaylar, Ret };

@@ -218,9 +218,23 @@ const LIST = /^\s*(\d+[.)]|[-*•])\s+\S/;
 const RAW = /^\s|^(at |File "|Traceback|PS |\$ |[{}<>\[\]#])|```/;
 const EVENT = /<(task-notification|system-reminder|ci-monitor-event)\b/;
 
+const ISCI = /^\s*Kök:[^\n]+\n\s*Görevin:[^\n]+/;
+const CEVAP = /^\s*(?:(?:Durum|Karar):\s*)?`?(?:BİTTİ|TAKILDI|ONAY|REVİZYON)`?\.?\s*$|docs[\\/]isler[\\/]\S*(?:rapor|onay)-[^\s\\/]+\.md/i;
+
+function isci(session, prompt) {
+  const f = stateFile('isci-' + String(session || 'none'));
+  const evet = ISCI.test(String(prompt || ''));
+  try {
+    if (evet) write(f, { at: Date.now() });
+    else fs.unlinkSync(f);
+  } catch {}
+  return evet;
+}
+
 function items(prompt) {
-  if (EVENT.test(String(prompt || ''))) return 0;
+  if (EVENT.test(String(prompt || '')) || ISCI.test(String(prompt || ''))) return 0;
   const lines = String(prompt || '').split(/\r?\n/).filter((l) => l.trim());
+  if (lines.every((l) => CEVAP.test(l))) return 0;
   const listed = lines.filter((l) => LIST.test(l)).length;
   if (listed >= 2) return listed;
   if (lines.length >= 2 && lines.length <= 8 && lines.every((l) => l.length <= 300 && !RAW.test(l))) return lines.length;
@@ -597,13 +611,14 @@ function handle(j) {
   ahead = '';
   const para = parazit(j);
   if (para) shown.push(banner('banner.parazit'));
-  const pre = later(j.cwd || process.cwd(), j.session_id);
+  const is = isci(j.session_id, prompt);
+  const pre = is ? '' : later(j.cwd || process.cwd(), j.session_id);
   const m = mark(prompt);
   expect(j.session_id, m ? m.rest : prompt, j.cwd || process.cwd());
   let text = '';
   let ret = '';
   const koken = kaynak(prompt);
-  const yeni = m ? '' : arastirma(j, prompt) || devirAl(j.cwd || process.cwd());
+  const yeni = m || is ? '' : arastirma(j, prompt) || devirAl(j.cwd || process.cwd());
   const said = lastSaid(j);
   const hit = RET.test(said);
   if (m && m.key === 'cc') {
@@ -624,8 +639,8 @@ function handle(j) {
   say(j.session_id, shown);
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
-  const all = [para, ret, koken, yeni, openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
-  const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m);
+  const all = [para, ret, koken, yeni, is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
+  const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m || is);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
   if (all) out.additionalContext = all;

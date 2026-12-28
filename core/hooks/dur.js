@@ -338,7 +338,8 @@ function kart(j) {
 function decide(j) {
   if (j.hook_event_name !== 'Stop') return null;
   if (j.stop_hook_active) return null;
-  const why = [olgu(j), cubuk(j), baglanti(j), yalin(j), ayirici(j), sira(j), sil(j), jobs(j), require('./defter.js').short(j), evidence(j), ui(j), language(j), kapanis(j)].filter(Boolean);
+  const is = !!read(stateFile('isci-' + String(j.session_id || 'none')));
+  const why = [olgu(j), cubuk(j), baglanti(j), is ? '' : yalin(j), ayirici(j), sira(j), sil(j), jobs(j), is ? '' : require('./defter.js').short(j), evidence(j), ui(j), language(j), is ? '' : kapanis(j)].filter(Boolean);
   return why.length ? { decision: 'block', reason: why.join('\n\n') + '\n\n' + t('dur.yalniz') } : null;
 }
 

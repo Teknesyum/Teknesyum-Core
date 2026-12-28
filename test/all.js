@@ -2947,6 +2947,7 @@ function main() {
     ['ui gate', testUiGate],
     ['state travels', testTasi],
     ['background waits', testBekle],
+    ['worker tasks', testIs],
   ];
   for (const [name, fn] of suites) {
     try {
@@ -2961,6 +2962,144 @@ function main() {
   process.stdout.write(pass + ' passed, ' + fail + ' failed\n');
   for (const f of failures) process.stdout.write('  FAIL ' + f + '\n');
   process.exit(fail ? 1 : 0);
+}
+
+function testIs() {
+  const is = require(path.join(CORE, 'scripts', 'is.js'));
+  const bus = require(path.join(CORE, 'hooks', 'bus.js'));
+  const mod = require(path.join(CORE, 'hooks', 'mod.js'));
+  const dur = require(path.join(CORE, 'hooks', 'dur.js'));
+  const kok = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-is-')));
+  const g = (...a) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: kok });
+  const yaz = (f, s) => { fs.mkdirSync(path.dirname(path.join(kok, f)), { recursive: true }); fs.writeFileSync(path.join(kok, f), s); };
+  const dene = (...a) => { try { return { ok: true, s: is.run(a, kok) }; } catch (e) { if (!(e instanceof is.Ret)) throw e; return { ok: false, s: e.message }; } };
+  g('init', '-q');
+  yaz('.gitignore', 'gizli/\n.claude/\n');
+  yaz('src/a.js', '1\n');
+  yaz('src/b.js', '1\n');
+  yaz('baska.js', '1\n');
+  g('add', '-A');
+  g('commit', '-qm', 'ilk');
+
+  const out = dene('yeni', 'Şema Işi', 'codex', 'antigravity').s.split('\n');
+  ok('is: yeni opens one dated folder and numbers the tasks', /\d{4}-\d{2}-\d{2}-sema-isi$/.test(out[0]) && /gorev-01-codex\.md$/.test(out[1]) && /gorev-02-antigravity\.md$/.test(out[2]), out.join('\n'));
+  ok('is: an unknown agent is refused', !dene('yeni', 'x', 'kimse').ok);
+  const klasor = out[0];
+  const plan = path.join(klasor, 'plan.md');
+  const [g1, g2] = [out[1], out[2]];
+  const rap = (f) => f.replace('gorev-', 'rapor-');
+  ok('is: an unfilled template does not go out', /Yazılacak, Kabul, Boy/.test(dene('gorev', g1).s), dene('gorev', g1).s);
+  const doldur = (f, o) => fs.writeFileSync(f, Object.entries({ 'Kök': kok, Plan: 'yok', Taban: 'HEAD', 'Yazılacak': 'src/a.js', Kabul: 'node -e "0"', Boy: 'küçük', Rapor: rap(f), ...o }).map(([k, v]) => k + ': ' + v).join('\n') + '\n\nMetin\n');
+  for (const [ad, o] of [
+    ['ignored write path', { 'Yazılacak': 'gizli/x.js' }],
+    ['write path outside the root', { 'Yazılacak': '../x.js' }],
+    ['whole root as write path', { 'Yazılacak': '.' }],
+    ['missing root', { 'Kök': path.join(kok, 'yok') }],
+    ['report in a missing folder', { Rapor: path.join(kok, 'yok', 'r.md') }],
+    ['unknown base commit', { Taban: 'abcdef1' }],
+    ['unknown size', { Boy: 'dev' }],
+    ['plan digest without a plan', { Plan: '0123456789ab' }],
+  ]) {
+    doldur(g1, o);
+    const r = dene('gorev', g1);
+    ok('is: refused, ' + ad, !r.ok, r.s);
+  }
+
+  doldur(g1);
+  const c1 = dene('gorev', g1);
+  ok('is: a valid task prints a prompt of at most five lines with the full path', c1.ok && c1.s.split('\n').length <= 5 && c1.s.includes(g1), c1.s);
+  doldur(g2, { 'Yazılacak': 'src' });
+  ok('is: a folder over another open task is refused', /src\/a\.js|gorev-01/.test(dene('gorev', g2).s) && !dene('gorev', g2).ok);
+  doldur(g2, { 'Yazılacak': 'src/b.js' });
+  ok('is: disjoint tasks run side by side', dene('gorev', g2).ok);
+  ok('is: durum lists both', dene('durum').s.split('\n').length === 2);
+
+  ok('is: no report, no acceptance', !dene('kabul', g1).ok);
+  yaz('src/a.js', '2\n');
+  yaz('src/b.js', '2\n');
+  fs.writeFileSync(rap(g1), 'Durum: TAKILDI\n');
+  ok('is: a stuck report is not accepted', /oku|read/i.test(dene('kabul', g1).s) && !dene('kabul', g1).ok);
+  fs.writeFileSync(rap(g1), 'Durum: BİTTİ\n');
+  bus.touch(kok, 'claude', 's1', path.join(kok, 'baska.js'));
+  yaz('baska.js', 'yonetici\n');
+  const k1 = dene('kabul', g1);
+  ok('is: accepted while another task and the manager also wrote', k1.ok && /src\/a\.js/.test(k1.s) && !/src\/b\.js|baska\.js/.test(k1.s), k1.s);
+  g('checkout', '--', 'baska.js');
+  fs.writeFileSync(rap(g2), 'Durum: BİTTİ\n');
+  const k0 = dene('kabul', g2);
+  ok('is: an accepted, uncommitted task does not count against the next one', k0.ok && !/src\/a\.js/.test(k0.s), k0.s);
+  g('checkout', '--', 'src/a.js', 'src/b.js');
+  fs.unlinkSync(rap(g2));
+  ok('is: durum is empty once both are accepted', dene('durum').s.split('\n').length === 1 && !/gorev-/.test(dene('durum').s));
+  dene('gorev', g2);
+
+  fs.writeFileSync(rap(g2), 'Durum: BİTTİ\n');
+  yaz('kacak.txt', 'x');
+  const k2 = dene('kabul', g2);
+  ok('is: a new file outside the scope is caught', !k2.ok && /kacak\.txt/.test(k2.s), k2.s);
+  fs.unlinkSync(path.join(kok, 'kacak.txt'));
+  fs.unlinkSync(path.join(kok, 'baska.js'));
+  ok('is: a deletion outside the scope is caught', /baska\.js/.test(dene('kabul', g2).s));
+  g('checkout', '--', 'baska.js');
+  ok('is: a third round is refused', !dene('gorev', g2).ok);
+  ok('is: birak frees the scope', dene('birak', g2).ok && !/gorev-02/.test(dene('durum').s));
+  g('checkout', '--', 'src/b.js');
+
+  const g3 = path.join(klasor, 'gorev-03-codex.md');
+  fs.unlinkSync(rap(g1));
+  doldur(g3, { Kabul: 'node -e "require(\'fs\').writeFileSync(\'uretilen.txt\',\'x\')"' });
+  dene('gorev', g3);
+  fs.writeFileSync(rap(g3), 'Durum: BİTTİ\n');
+  const k3 = dene('kabul', g3);
+  ok('is: a file the acceptance command leaves behind is caught', !k3.ok && /uretilen\.txt/.test(k3.s), k3.s);
+  fs.unlinkSync(path.join(kok, 'uretilen.txt'));
+  dene('birak', g3);
+  doldur(g3, { Kabul: 'node -e "process.exit(3)"' });
+  fs.unlinkSync(rap(g3));
+  dene('gorev', g3);
+  fs.writeFileSync(rap(g3), 'Durum: BİTTİ\n');
+  ok('is: a failing command is not accepted', /\(3\)/.test(dene('kabul', g3).s));
+  doldur(g3);
+  ok('is: an edited task file is not run', !dene('kabul', g3).ok);
+  dene('birak', g3);
+
+  fs.writeFileSync(plan, 'Plan\r\nmetin\r\n');
+  const oz = is.ozet(plan);
+  fs.writeFileSync(plan, 'Plan\nmetin\n');
+  ok('is: the digest ignores line ending changes', oz === is.ozet(plan) && /^[0-9a-f]{12}$/.test(oz));
+  fs.writeFileSync(path.join(klasor, 'onay-codex.md'), 'Karar: ONAY\nPlan: ' + oz + '\n');
+  fs.unlinkSync(rap(g3));
+  doldur(g3, { Plan: oz });
+  ok('is: a current approval lets the task out', dene('gorev', g3).ok, dene('gorev', g3).s);
+  fs.writeFileSync(plan, 'Plan\nyeni metin\n');
+  fs.writeFileSync(rap(g3), 'Durum: BİTTİ\n');
+  ok('is: a changed plan drops a task already out', dene('kabul', g3).s.includes(is.ozet(plan)));
+  dene('birak', g3);
+  doldur(g3, { Plan: is.ozet(plan) });
+  ok('is: a changed plan drops the approval', /onay-codex/.test(dene('gorev', g3).s));
+  ok('is: the owner can settle it in chat', dene('gorev', g3, '--sahip-onayi').ok);
+  dene('birak', g3);
+  doldur(g3, { Plan: is.ozet(plan), 'Yazılacak': path.relative(kok, path.join(klasor, 'onay-codex.md')) });
+  ok('is: a dirty write scope is refused', !dene('gorev', g3).ok);
+  g('add', '-A');
+  g('commit', '-qm', 'iki');
+  ok('is: asking for the approval itself needs no approval', dene('gorev', g3).ok, dene('gorev', g3).s);
+
+  const p = c1.s;
+  ok('worker prompt counts as no job list', mod.items(p) === 0 && mod.items(p.replace(/\n/g, '\r\n')) === 0);
+  ok('ordinary prompts still count', mod.items('birinci işi yap\nikinci işi yap') === 2 && mod.items('- a\n- b\n- c') === 3);
+  ok('a pasted worker answer counts as no job list', mod.items('BİTTİ\n' + rap(g1)) === 0 && mod.items('Durum: BİTTİ\n' + rap(g1) + '\nONAY\n' + path.join(klasor, 'onay-codex.md')) === 0);
+  ok('an answer with a request next to it still counts', mod.items('BİTTİ\n' + rap(g1) + '\nşunu da düzelt') === 3);
+  const sid = 'tkc-isci-' + process.pid;
+  const son = { hook_event_name: 'Stop', session_id: sid, cwd: kok, last_assistant_message: 'BİTTİ\n' + rap(g1) };
+  mod.handle({ hook_event_name: 'UserPromptSubmit', session_id: sid, cwd: kok, prompt: p });
+  const tr = path.join(kok, '.claude', 't.jsonl');
+  fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: p } }) + '\n' + JSON.stringify({ type: 'assistant', message: { content: Array.from({ length: 8 }, (_, i) => ({ type: 'tool_use', id: 'u' + i, name: 'Bash', input: {} })) } }) + '\n');
+  const serbest = dur.decide({ ...son, transcript_path: tr });
+  ok('a worker may close with two lines', serbest === null, serbest && serbest.reason);
+  mod.handle({ hook_event_name: 'UserPromptSubmit', session_id: sid, cwd: kok, prompt: 'şimdi başka bir işe geç' });
+  ok('the next ordinary prompt ends the exemption', !!dur.decide({ ...son, transcript_path: tr }));
+  sweep(kok);
 }
 
 main();
