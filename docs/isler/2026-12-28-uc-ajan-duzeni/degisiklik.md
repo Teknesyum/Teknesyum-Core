@@ -31,3 +31,19 @@ Reddedilen itiraz yok. Yöneticinin eklediği: plan özeti LF'ye çevrilmiş met
 | Araştırma | Antigravity limiti `agy usage --json` ile okunabiliyor | §6, [inceleme](../2026-12-28-antigravity-limiti/rapor-claude.md) |
 
 Yapım sırası §8 oldu. Kalan metin aynı.
+
+## Dördüncü Metin: Kalibrasyon İtirazı
+
+Üçüncü metne (`00716bf8ec94`) Antigravity ONAY, Codex REVİZYON verdi. Değişen yalnız §6 ve §8'in 3. adımının kabulü:
+
+| Kimden | İtiraz | Sonuç |
+|---|---|---|
+| Codex | Tam sayı yüzdede küçük iş 0 görünür, bölme tanımsız kalır | Alındı: sıfır fark hesaba girmez |
+| Codex | 5 saatlik fiyat haftalığa taşınmasın | Alındı: pencereler ayrı örneklenir |
+| Codex | Paralel oturum farkı şişirir | Alındı: örtüşen örnek atılır |
+| Codex | 1/3/8 ağırlıkları ölçülmedi | Alındı: çarpan kalktı, boy yalnız etiket |
+| Codex | Önce tablo, dağıtımı yönetici yapsın | Alındı: Dağıtım Kuralı |
+| Antigravity | Boş ya da beklenmedik JSON da yedeğe düşsün | Alındı |
+| Antigravity | Paralel oturum yerel kayıtlardan anlaşılır | Alındı |
+
+Reddedilen itiraz yok.

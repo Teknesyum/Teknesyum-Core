@@ -88,22 +88,29 @@ Kanca muafiyeti: `Kök:` ve `Görevin:` satırlarıyla başlayan istem iş liste
 
 - **Codex:** birincil yol belgeli `codex app-server --stdio` > `account/rateLimits/read`. Tek istek, süreç hemen kapanır (bu makinede denendi, 0,6 saniye, 0 token). Pencere süre alanından tanınır. Olmazsa oturum dosyası, "yedek" etiketi ve tarihiyle.
 - **Claude:** terminalde statusline'dan; masaüstünde yönetici `get_usage` çağırıp yazar.
-- **Antigravity:** `agy usage --json`, Google'ın betikler için belgelediği komut ([inceleme](../2026-12-28-antigravity-limiti/rapor-claude.md)). Yalnız dağıtımda bir kez, 10 saniye sınırıyla; zamanlayıcıyla yoklanmaz, giriş başlatılmaz, ham hata ve hesap adı kaydedilmez. İşin model grubunun kovası okunur. Tek başarılı canlı denemeden sonra açılır.
-- **Antigravity, yedek:** CLI yoksa ya da okuma başarısızsa sahip söyler: `bus.js limit antigravity 60 80` (5 saatlik ve haftalık kalan), tek sayı ya da `yok`.
+- **Antigravity:** `agy usage --json`, Google'ın betikler için belgelediği komut ([inceleme](../2026-12-28-antigravity-limiti/rapor-claude.md)). Yalnız dağıtımda bir kez, 10 saniye sınırıyla; zamanlayıcıyla yoklanmaz, giriş başlatılmaz, ham hata ve hesap adı kaydedilmez. İşin model grubunun kovası okunur. Bu makinede denendi: 3,6 saniye, 0 token, ayrı giriş istemedi.
+- **Antigravity, yedek:** CLI yoksa, giriş yoksa, süre aşılırsa, JSON boş ya da beklenmedik gelirse, beklenen kova yoksa sahip söyler: `bus.js limit antigravity 60 80` (5 saatlik ve haftalık kalan), tek sayı ya da `yok`.
 - Her değerin yaşı yazılır. Sıfırlanması geçmiş, eksik ya da 5 saatten eski değer "bilinmiyor" görünür.
 
 ### Kalibrasyon
 
-Ajanların %1'i eşit değil. Ortak ölçü token değil, **iş birimi**: küçük görev 1, orta 3, büyük 8 birim. Büyüklüğü yönetici görevi yazarken `Boy:` alanına yazar.
+Ajanların %1'i eşit değil; token sayısı da iş eşdeğeri değil ([ölçüm](kalibrasyon.md)). Karşılaştırılan şey, **aynı boydaki işin her ajanın limitinden kaç puan yediği**. Puan, o pencerenin %1'i.
 
-- `is.js gorev` ve `is.js kabul` o ajanın limitini okur; aradaki fark, görevin kaç puan (5 saatlik limitin %1'i) yediğidir. Kayıt: ajan, model, çaba, boy, puan.
-- **Birim fiyatı:** aynı ajan ve modelin son 10 kaydında puan/birim ortancası. Model ya da çaba değişince sayım baştan başlar.
-- Pencere arada sıfırlandıysa, limit okunamadıysa ya da o ajanda aynı anda başka iş koştuysa kayıt hesaba girmez.
-- 3 kayıttan azsa tablo "ölçülmedi" der, ham yüzdeyi gösterir. Token'dan tahmin üretilmez: ölçümde Claude ve Codex'in puan başına tokenı farklı çıktı, ama bu iş farkını göstermiyor ([ölçüm](kalibrasyon.md)).
-- Tablo kalan yüzdenin yanına **kalan iş birimini** yazar: kalan puan / birim fiyatı. Haftalık pencere için aynı hesap ayrıca yapılır; küçük olan sayılır.
-- Varsayılan modeller: Claude Opus 5.6, Codex 6.2 Sol medium, Antigravity Neon medium.
+- **Boy:** yönetici görevi yazarken `küçük`, `orta` ya da `büyük` der. Bu bir etikettir; boylar arasında çarpan yoktur, küçük işten büyük işin fiyatı çıkarılmaz.
+- **Örnek:** `is.js gorev` başta, `is.js kabul` sonda limiti okur. Fark, iki pencere için ayrı yazılır. Kayıt: ajan, model, çaba, boy, iki fark, tarih; hesap adı yazılmaz.
+- **Temiz sayılmayan örnek hesaba girmez:** pencere arada sıfırlandıysa, okuma eksikse, model grubu değiştiyse, o ajanın başka oturumu aynı aralıkta çalıştıysa. Başka oturum, `bus` kayıtlarından ve ajanın oturum dosyalarının değişme saatinden anlaşılır. Başka cihaz yerelden görülemez; sahip söylerse örnek atılır.
+- **Sıfır fark** "bedava" değil, "ölçülemeyecek kadar küçük" demektir; hesaba girmez.
+- **Tahmin:** aynı ajan, model, çaba, boy ve pencerede en az 3 temiz örnek varsa son 10'un ortancası. Azsa "ölçülmedi". Bir pencerenin tahmini ötekine taşınmaz.
+- Model bilinmiyorsa varsayılan yazılır: Claude Opus 5.6, Codex 6.2 Sol medium, Antigravity Neon medium.
 
-Kural: önce işi yapabilecek ajanlar seçilir. Onların arasında büyük parça, kalan iş birimi çok olana gider; ölçüm yoksa küçük penceresinde daha çok yeri kalana. Yönetici kendi payını en son ayırır: planlama, kabul ve birleştirme de onun limitinden gider. Limiti dolmuş ajana iş verilmez. "Bilinmiyor" tek başına ne iş getirir ne engeller; yönetici bunu sahibe söyler. Sabit yüzde eşiği yok.
+### Dağıtım Kuralı
+
+Tablo iki pencerenin kalanını, yaşını ve varsa o boyun tahminini gösterir; **kararı yönetici verir**, betik dağıtmaz.
+
+1. İşi yapabilecek ajanlar seçilir. Limiti dolmuş olana iş verilmez.
+2. Yöneticinin planlama, kabul ve birleştirme payı önce ayrılır.
+3. Tahmini olan adayda iki pencerede de yer var mı bakılır. Yalnız iki tahmini de olan adaylar birbiriyle sayıyla sıralanır.
+4. Tahmin yoksa yönetici ham kalana bakar: çok yeri kalana çok, az kalana az iş. "Bilinmiyor" tek başına ne iş getirir ne engeller; yönetici sahibe söyler.
 
 Tablo yalnız dağıtımda okunur, her turda değil.
 
@@ -130,7 +137,7 @@ Yönetici önce istem mi yazsın, önce kendisi mi baksın? Sabit cevabı yok, h
 |---|---|---|
 | 1 | `core/scripts/is.js`: `yeni`, `gorev`, `kabul`, `durum`; `mod.js` ve `dur.js` muafiyeti | Eksik alan, olmayan ya da gitignore'daki yol, çakışan `Yazılacak` reddedilir; plan değişince görev ve onay düşer; alan dışı yazma yakalanır; muaf istem 0 iş sayılır, sıradan istemler eskisi gibi sayılır |
 | 2 | Canlı deneme A: tek işçi, tek görev | Rapor geldi, kabul komutu yönetici elinde geçti |
-| 3 | `bus.js limit` | Belgedeki örnekte eksik pencere ve birden çok limit grubu doğru okunur; bayat değer "bilinmiyor"; `agy` yok, girişsiz ve zaman aşımı durumları yedeğe düşer; birim fiyatı örnek kayıtlardan doğru çıkar, 3 kayıttan azda "ölçülmedi" |
+| 3 | `bus.js limit` | Belgedeki örnekte eksik pencere ve birden çok limit grubu doğru okunur; bayat değer "bilinmiyor"; `agy` yok, girişsiz ve zaman aşımı durumları yedeğe düşer; sıfır fark, örtüşen oturum, sıfırlanan pencere ve 3'ten az örnek tahmin üretmez; yalnız tek penceresi ölçülmüş aday sıralanmaz |
 | 4 | `mod.arastirma` notuna onay adımı; `yordam.md` (§7 sırası dahil), Antigravity ve Codex kural metinleri | Not yalnız yeni projenin ilk isteminde çıkar; tek ajanda ek metin 0 bayt |
 | 5 | Canlı deneme B: iki işçi, ayrık dosyalar | Sahibin taşıdığı satır sayısı, harcanan token ve ajan başına puan yazılır |
 

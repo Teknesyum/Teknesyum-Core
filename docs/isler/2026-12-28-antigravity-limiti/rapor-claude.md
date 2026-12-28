@@ -1,6 +1,6 @@
 # Antigravity Limiti: Claude'un Bulgusu
 
-Durum: BİTTİ (belge düzeyinde). Komut bu makinede koşulmadı, çünkü Antigravity CLI kurulu değil.
+Durum: BİTTİ. Komut bu makinede çalıştı; sonuç "Canlı Deneme" bölümünde.
 
 Soru: Antigravity'nin 5 saatlik ve haftalık limitini betikle okumanın resmi bir yolu var mı?
 
@@ -25,8 +25,25 @@ Kaynaklar tam örtüşmüyor:
 
 Okumam: iş dağıtılırken tek sefer koşmak SSS'ye uyuyor. Zamanlayıcıyla yoklamak yapılmamalı.
 
-## Eksik
+## Canlı Deneme
 
-- CLI kurulu değil. winget'te var: `Google.AntigravityCLI` 1.6.4. Kurulum ve Google girişi sahibin onayını ister.
-- CLI'ın masaüstü uygulamasının girişini devralıp almadığı bilinmiyor. Belge "sistem anahtarlığı" diyor.
-- İkisinin aynı limitten düştüğü doğrulanmadı.
+2026-12-28, Windows 11, `agy` 1.6.4 (winget, `Google.AntigravityCLI`):
+
+- `agy usage --json` çıkış kodu 0, 3,6 saniye, `num_turns` 0, token 0.
+- Ayrı Google girişi istemedi. Çıkıştan sonra `agy` süreci kalmadı.
+- Dört kova geldi: `gemini-weekly`, `gemini-5h`, `3p-weekly`, `3p-5h`. Yol: `command.data.groups[].buckets[]`; alanlar `id`, `window`, `remaining_fraction`, `reset_time`. Hiç kullanılmamış kovada `reset_time` yok.
+- `remaining_fraction` tam sayı yüzde değil, ondalıklı; küçük işler de ölçülebilir.
+- Neon, `Gemini Models` grubunda.
+
+## CLI Dışında Yol
+
+Resmi ve betikle okunabilen başka yol bulunamadı:
+
+- Masaüstü uygulaması ve IDE eklentileri limiti yalnız ekranda gösteriyor; kanca girdisinde de yok ([Antigravity raporu](rapor-01-antigravity.md)).
+- Durum satırı verisi de CLI'ın parçası.
+- Uygulamanın yerel sunucusuna ya da OAuth anahtarına dokunmak [koşullara](https://antigravity.google/terms/) aykırı; yapılmadı.
+- Ekran görüntüsünden okumak ya da sahibin yazması mümkün; ilki pahalı, ikincisi yedek yol.
+
+## Doğrulanmayan
+
+CLI ile uygulamanın aynı limiti gösterdiği belgede yazıyor; ekrandaki sayıyla karşılaştırılmadı.

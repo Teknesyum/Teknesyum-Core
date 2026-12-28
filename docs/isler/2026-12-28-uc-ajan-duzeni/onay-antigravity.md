@@ -1,15 +1,14 @@
 Karar: ONAY
-Plan: 6702faefb081
+Plan: 00716bf8ec94
 
-İlk turdaki 7 itirazımın tamamı eksiksiz işlenmiş:
+§3 (`Boy:`), §6 (`agy usage --json` + Kalibrasyon) ve §7 (Yöneticinin Sırası) tutarlı; yapımı engelleyen kusur yok.
 
-- `mod.js` ve `dur.js` kanca muafiyeti (§4, §7 Adım 1) alındı.
-- Tek kelimeyle taşıma (`görev`/`rapor`) önkoşuluyla sonraya bırakıldı; proje iskeleti ayrı plana taşındı.
-- `bus.js limit` kullanıcı klasörüne (`~/.claude/teknesyum/`) alındı; Antigravity için tek sayı/`yok` desteği ve ölçüsüz eşiklerin kaldırılması (§6) yerinde.
-- Sabit görev başlıkları (`Kök`, `Plan`, `Taban`, `Yazılacak`, `Kabul`, `Rapor`), `is.js kabul` git durum karşılaştırması (§3) ve LF tabanlı plan özeti (§5) tutarlı.
-- Basit/Orta/Büyük ayrımı (§1) ve tek işçili Deneme A (§7 Adım 2) doğru.
+İki özel sorunun cevabı ve yapım notları:
 
-Yeni metinde yapımı engelleyen bir kusur yok. Yapım sırasında dikkate alınacak iki küçük not:
-
-1. **§4 kapanış muafiyeti (`core/hooks/dur.js:70-82`):** `dur.yalin` yanında `dur.kapanis` (5+ araç çağrısı sonrası `## Özet` istemi) de `Kök:` + `Görevin:` turlarında muaf olmalı; yoksa 5+ araç kullanan işçinin iki satırlık yanıtı kapanışta tutulur.
-2. **§3 kural 2 (plan özeti sınaması):** Farklı ajanların LF sha256'yı ayrı yoldan hesaplayıp şaşmaması için `is.js` küçük bir `ozet` alt komutu (veya görev içinde tek satır sınama komutu) verebilir.
+1. **`agy usage --json` yedeğe düşme koşulları:** `agy` yok, girişsiz ve 10 sn zaman aşımı doğru. Buna ek olarak `exit 0` dönüp boş/şema dışı JSON ya da beklenen model grubu kovasını vermeyen durumlar (API anahtarı, GCP/Workspace PAYG) da yedeğe düşmeli.
+2. **Eşzamanlı Antigravity oturumu ölçümü bozar mı:** Evet; kota hesap düzeyinde tüm oturumlar ve cihazlar arasında paylaşılır.
+3. **`is.js` bunu nasıl anlar:**
+   - Aynı projede: `core/hooks/bus.js:75-103` `presence/antigravity-<sid>.json` kayıtlarında birden fazla aktif oturum görünür.
+   - Projeler arası (aynı makine): `core/hooks/host.js:115` her Antigravity oturumu için kullanıcı state dizininde `agy-<sid>` dosyası yazar; `gorev` ile `kabul` arasında **2+ `agy-*` state dosyasının mtime'ı** güncellendiyse paralel oturum çalışmıştır, kalibrasyon kaydı atlanır.
+   - Başka cihaz/web oturumu yerelden anlaşılamaz; son 10 kaydın ortancası (median) aykırı değerleri sönümler.
+4. **Model/çaba kaydı (küçük not):** `agy usage --json` model grubunu verir, App sohbetinde seçili modeli/çabayı vermez; raporda `Model:` yoksa §6'daki varsayılan (`Neon medium`) kaydedilmeli.
