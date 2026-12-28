@@ -505,7 +505,7 @@ function yonetici(cwd, sid, sor, baslik) {
   const s = read(f);
   const bos = !s || !s.sid || Date.now() - (s.at || 0) > T0_SURE;
   if (s && s.sid === sid) { write(f, { sid, at: Date.now() }); return true; }
-  if (!bos || !sor) return false;
+  if (!bos || !(sor || /\sT0\s/.test(baslik || ''))) return false;
   write(f, { sid, at: Date.now() });
   return true;
 }
@@ -545,7 +545,7 @@ function ad(j, prompt, m) {
 }
 
 function kayma(f, s, now, prompt, m) {
-  if (m || !now || !now.startsWith('--- ') || / T0$/.test(now) || now === HAZIR) return '';
+  if (m || !now || !now.startsWith('--- ') || / T0(\s|$)/.test(now) || now === HAZIR) return '';
   const k = konu(prompt);
   if (String(prompt).trim().length < 40 || k.split(' ').length < 2) return '';
   const ps = new Set(stems(prompt));

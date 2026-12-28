@@ -611,6 +611,11 @@ function testLanguage(root) {
   const t0 = md.ad({ session_id: 'ad-t0-' + Date.now(), cwd: repo }, 'ilk iş', null);
   ok('the first session in a project is its T0', t0 === '--- ' + path.basename(repo) + ' T0', t0);
   ok('the T0 keeps its seat', md.yonetici(repo, t0 && 'x', true) === false);
+  const ekli = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-t0-'));
+  fs.mkdirSync(path.join(ekli, '.git'));
+  ok('a T0 with a word after it takes an empty seat', md.yonetici(ekli, 'y1', false, '--- Proje T0 Yönetici') === true);
+  ok('and a new session is not named T0 beside it', md.yonetici(ekli, 'y2', true) === false);
+  ok('a topic that mentions T0 does not take a held seat', md.yonetici(ekli, 'y3', false, '--- Proje T0 Hatası') === false && md.yonetici(ekli, 'y1', false) === true);
   const ks = 'kayma-' + Date.now();
   const k1 = md.ad({ session_id: ks, cwd: repo }, 'tmp yoluna açtığım projeleri listele', null);
   const kj = (p) => md.ad({ session_id: ks, cwd: repo, session_title: k1 }, p, null);
