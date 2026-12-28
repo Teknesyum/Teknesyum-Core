@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.95.0
+
+- Three-agent work: is.js opens job folders, checks and hands out worker tasks, and accepts them only when the worker stayed inside its files. bus.js limit shows the remaining 5-hour and weekly limits of Claude, Codex and Antigravity and learns what a task costs. Worker prompts skip the closing format and ledger reminders. Fixed: state sync could hide an update when one machine's clock was behind.
+
 ## v0.94.2
 
 - A manager session named with a word after T0 keeps its seat, so a second session is no longer named T0
