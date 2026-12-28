@@ -204,6 +204,19 @@ function testTasi() {
     fs.writeFileSync(path.join(A.kok, '.claude', 'acik.md'), '- [ ] iş A2\n');
     const c = T.getir(A.kok, { git: false });
     ok('tasi: both edited keeps local, remote as .onceki', c.cakisan.includes('.claude/acik.md') && fs.readFileSync(path.join(A.kok, '.claude', 'acik.md'), 'utf8') === '- [ ] iş A2\n' && fs.readFileSync(path.join(A.kok, '.claude', 'acik.md.onceki'), 'utf8') === '- [ ] iş B2\n', JSON.stringify(c));
+    const saat = Date.now;
+    try {
+      on(B);
+      T.getir(B.kok, { git: false });
+      Date.now = () => 1000;
+      fs.writeFileSync(path.join(B.kok, '.claude', 'handoff.md'), 'devir B geri saat\n');
+      T.gonder(B.kok, { git: false });
+      on(A);
+      const s = T.getir(A.kok, { git: false });
+      ok('tasi: a slow clock does not hide an update', s.alinan + s.cakisan.length === 1, JSON.stringify(s));
+    } finally {
+      Date.now = saat;
+    }
     process.env.TEKNESYUM_PRIVATE = path.join(base, 'yok');
     ok('tasi: no private repo is a no-op', T.gonder(A.kok, { git: false }) === 0 && T.getir(A.kok, { git: false }).alinan === 0);
   } finally {

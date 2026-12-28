@@ -90,7 +90,8 @@ function gonder(cwd, o = {}) {
     try { fs.unlinkSync(path.join(y.ayna, r)); n++; } catch {}
   }
   if (!n) return 0;
-  const at = Date.now();
+  const son = read(path.join(y.ayna, DAMGA));
+  const at = Math.max(Date.now(), ((son && son.at) || 0) + 1);
   write(path.join(y.ayna, DAMGA), { at, makine: os.hostname(), files });
   write(hal(y.kok), { at, files });
   if (o.git !== false) gitArka(y.ozel, y.slug);
