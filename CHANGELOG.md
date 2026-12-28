@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.97.0
+
+- Start a new project that builds and opens with scaffold.js iskelet: web, Rust, WPF or Avalonia, texts in locales, colours and fonts in theme, locked dependencies. Keep the Codex edition where it is unless a release note says --codex, so its hooks are not asked for trust again after every release.
+
 ## v0.96.2
 
 - Codex worker sessions take their task's name even when Codex ends each prompt line with a backslash, and in Antigravity the name replaces the title the app wrote itself.
