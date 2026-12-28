@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Jeek.Avalonia.Localization"
+        x:Class="Uygulama.AnaPencere"
+        Title="__AD__" Width="720" Height="480"
+        Background="{DynamicResource brand.surface}"
+        Foreground="{DynamicResource role.text}"
+        FontFamily="{DynamicResource font.sans}"
+        FontSize="{DynamicResource size.fs-2}">
+    <StackPanel Margin="{DynamicResource space.5.kenar}" Spacing="{DynamicResource space.3}">
+        <TextBlock x:Name="Selam" FontSize="{DynamicResource size.fs-4}" />
+        <TextBlock x:Name="Dosya" />
+        <TextBlock x:Name="Tasima" />
+        <Button Content="{l:Localize ana.ekle}" Click="DosyaEkle"
+                Background="{DynamicResource brand.renk-1}" Foreground="{DynamicResource brand.black}" />
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource space.2}">
+            <TextBlock x:Name="DilEtiketi" Text="{l:Localize dil.sec}" VerticalAlignment="Center" />
+            <ComboBox x:Name="Diller" SelectionChanged="DilDegisti"
+                      AutomationProperties.LabeledBy="{Binding #DilEtiketi}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

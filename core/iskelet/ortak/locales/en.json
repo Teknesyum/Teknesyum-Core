@@ -1,0 +1,15 @@
+{
+  "dil": {
+    "ad": "English",
+    "sec": "Language"
+  },
+  "ana": {
+    "selam": "Hello, {ad}",
+    "ekle": "Add file",
+    "dosya": {
+      "one": "{sayi} file",
+      "other": "{sayi} files"
+    },
+    "tasima": "To {hedef} from {kaynak}"
+  }
+}

@@ -165,6 +165,63 @@ function writeLangLink() {
   );
 }
 
+const NEW_REPO = /^(\.git|\.gitignore|\.gitattributes|\.github|\.claude|\.vscode|\.idea|docs|(README|LICENSE|CHANGELOG|AGENTS|CLAUDE)(\..*)?)$/i;
+
+function skeletonDir() {
+  return path.resolve(__dirname, '..', 'iskelet');
+}
+
+function targets() {
+  try {
+    return fs.readdirSync(skeletonDir()).filter((d) => d !== 'ortak').sort();
+  } catch {
+    return [];
+  }
+}
+
+function walk(dir, base = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(path.join(dir, e.name), base + e.name + '/') : [base + e.name]
+  );
+}
+
+function slug(name) {
+  const map = { ı: 'i', ş: 's', ğ: 'g', ç: 'c', ö: 'o', ü: 'u' };
+  const s = name.toLocaleLowerCase('tr').replace(/[ışğçöü]/g, (c) => map[c]).normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return /^[a-z]/.test(s) ? s : ('app-' + s).replace(/-$/, '');
+}
+
+function writeSkeleton() {
+  const target = argv[1];
+  if (!targets().includes(target)) return stop(['Usage: scaffold.js iskelet <' + targets().join('|') + '> [--ad <name>] [--root <dir>]']);
+  const dir = root();
+  const name = (arg('ad') || path.basename(dir)).trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name)) return stop(['The name may hold letters, digits, space, dot, dash and underscore only: ' + name]);
+  const found = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !NEW_REPO.test(f)) : [];
+  if (found.length) return stop(['This is not a new project, nothing was written. Found: ' + found.slice(0, 5).join(', ')]);
+
+  const id = slug(name);
+  const fill = (s) => s.replaceAll('__AD__', name).replaceAll('__SLUG__', id);
+  const files = new Map([['CLAUDE.md', '@AGENTS.md\n']]);
+  for (const part of ['ortak', target]) {
+    const from = path.join(skeletonDir(), part);
+    for (const f of walk(from)) files.set(fill(f.replace(/^_gitignore$/, '.gitignore').replace(/^_AGENTS/, 'AGENTS')), fill(fs.readFileSync(path.join(from, f), 'utf8')));
+  }
+  const kept = [];
+  for (const [f, text] of files) {
+    const to = path.join(dir, f);
+    if (fs.existsSync(to)) { kept.push(f); continue; }
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, text, { encoding: 'utf8', flag: 'wx' });
+  }
+  return out([
+    'Skeleton "' + target + '" written for ' + name + ': ' + (files.size - kept.length) + ' files in ' + dir,
+    ...(kept.length ? ['Already there, left alone: ' + kept.join(', ')] : []),
+    'Commands are in AGENTS.md. A new language is one file in locales/.',
+  ]);
+}
+
 function help() {
   return out([
     'scaffold.js - writes the parts of a repository that never vary',
@@ -172,6 +229,7 @@ function help() {
     '  license [--spdx <id>] [--force]   copy the license text, set the license field',
     '  signature [--file README.md]      append the author signature block, copy its assets',
     '  langlink                          link README.md and README.tr.md to each other',
+    '  iskelet <target> [--ad <name>]    start a new project: ' + targets().join(', '),
     '',
     'Everything here is a copy or a substitution. No model writes this text,',
     'so none of it costs output tokens or sits in a transcript.',
@@ -185,8 +243,9 @@ function main() {
   if (cmd === 'license') return writeLicense();
   if (cmd === 'signature') return writeSignature();
   if (cmd === 'langlink') return writeLangLink();
+  if (cmd === 'iskelet') return writeSkeleton();
   return help();
 }
 
 if (require.main === module) main();
-module.exports = { writeLicense, writeSignature, writeLangLink, licenses };
+module.exports = { writeLicense, writeSignature, writeLangLink, licenses, targets, slug };

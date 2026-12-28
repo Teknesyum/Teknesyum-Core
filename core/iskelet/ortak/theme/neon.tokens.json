@@ -1,0 +1,27 @@
+{
+  "meta": { "name": "neon", "dark": true },
+  "brand": {
+    "renk-1": { "value": "#5aa8ff" },
+    "surface": { "value": "#101115" },
+    "black": { "value": "#0a0b0e" }
+  },
+  "role": {
+    "text": { "value": "#f2f3f6" }
+  },
+  "space": {
+    "2": { "value": 8 },
+    "3": { "value": 12 },
+    "5": { "value": 24 }
+  },
+  "shape": {
+    "r": { "value": 6 },
+    "focus-w": { "value": 2 }
+  },
+  "size": {
+    "fs-2": { "value": 16 },
+    "fs-4": { "value": 24 }
+  },
+  "font": {
+    "sans": { "chain": ["Atkinson Hyperlegible Next", "Segoe UI"] }
+  }
+}

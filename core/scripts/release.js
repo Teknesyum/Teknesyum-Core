@@ -8,6 +8,7 @@ const argv = process.argv.slice(2);
 const ROOT = path.resolve(__dirname, '..', '..');
 const NOTES = path.join(ROOT, '.changes');
 const BUMPS = ['patch', 'minor', 'major'];
+const CODEX = path.join(ROOT, 'adapters', 'codex', 'gerekli.json');
 const INSTALLERS = ['install.ps1', 'install.sh'];
 
 function arg(name) {
@@ -56,11 +57,12 @@ function notes() {
       const bump = String((body.match(/^bump:[ \t]*(\w+)/im) || [])[1] || 'patch').toLowerCase();
       const text = body
         .replace(/^bump:.*$/im, '')
+        .replace(/^codex:.*$/im, '')
         .trim()
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean);
-      return { file: f, bump: BUMPS.includes(bump) ? bump : 'patch', text };
+      return { file: f, bump: BUMPS.includes(bump) ? bump : 'patch', codex: /^codex:[ \t]*yes/im.test(body), text };
     })
     .sort((a, b) => a.file.localeCompare(b.file));
 }
@@ -173,6 +175,17 @@ function codexBin() {
   }
 }
 
+function codexWaits(have, need, force) {
+  if (force || !need) return false;
+  const [a, b] = [have, need].map((v) => String(v).split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return true;
+}
+
+function codexNeeds() {
+  try { return JSON.parse(fs.readFileSync(CODEX, 'utf8')).version; } catch { return null; }
+}
+
 function others() {
   if (argv.includes('--no-install')) return [];
   const setup = path.join(ROOT, 'core', 'scripts', 'setup.js');
@@ -180,6 +193,10 @@ function others() {
   const out = [];
   for (const host of ['antigravity', 'codex']) {
     if (!have[host]) continue;
+    if (host === 'codex' && codexWaits(have.codex, codexNeeds(), argv.includes('--codex'))) {
+      out.push('The codex edition stays on ' + have.codex + ': nothing since then is marked as needed there, so its hooks keep their trust. Update it anyway with: release.js sync --codex');
+      continue;
+    }
     const r = spawnSync(process.execPath, [setup, '--host', host], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
     if (r.status !== 0) {
       out.push('The ' + host + ' edition did not update: ' + (/^\w*Error.*$/m.exec(String(r.stderr || '')) || [String(r.stderr || r.error || '').trim()])[0]);
@@ -257,7 +274,7 @@ function note() {
     .slice(0, 40);
   const stamp = git(['rev-parse', '--short', 'HEAD']).out || 'wip';
   const file = path.join(NOTES, stamp + '-' + (slug || 'change') + '.md');
-  fs.writeFileSync(file, 'bump: ' + bump + '\n\n' + text + '\n', 'utf8');
+  fs.writeFileSync(file, 'bump: ' + bump + '\n' + (argv.includes('--codex') ? 'codex: yes\n' : '') + '\n' + text + '\n', 'utf8');
   return say(['Recorded in .changes/' + path.basename(file) + ' - it goes out with the next cut.']);
 }
 
@@ -310,6 +327,7 @@ function cut() {
 
   stampJson(path.join(ROOT, 'package.json'), version);
   stampJson(path.join(ROOT, 'core', '.claude-plugin', 'plugin.json'), version);
+  if (pending.some((n) => n.codex)) fs.writeFileSync(CODEX, JSON.stringify({ version }) + '\n', 'utf8');
   const pinned = stampPins(version);
   changelog(version, entries);
   for (const n of pending) fs.rmSync(path.join(NOTES, n.file), { force: true });
@@ -341,12 +359,14 @@ function main() {
   return say([
     'release.js - the version is decided by notes, not by memory',
     '',
-    '  note --bump patch|minor|major "what changed"',
-    '                      leave a note now, while you still remember',
+    '  note --bump patch|minor|major [--codex] "what changed"',
+    '                      leave a note now, while you still remember; --codex marks a',
+    '                      change Codex needs, as each update there asks for hook trust again',
     '  status              what the next version would be and why',
     '  cut [--dry]         stamp both manifests, the install lines and the changelog,',
     '                      then commit and tag',
-    '  sync                bring the installed Antigravity and Codex editions to this version',
+    '  sync [--codex]      bring the installed editions to this version; Codex only when a',
+    '                      note marked it, or with --codex',
     '  publish [--version X.Y.Z]',
     '                      create the GitHub release titled vX.Y.Z from the changelog,',
     '                      upload install.ps1, install.sh and their .sha256 files',
@@ -354,4 +374,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { notes, next, stampPins, assets, notesFor };
+module.exports = { notes, next, stampPins, assets, notesFor, codexWaits };

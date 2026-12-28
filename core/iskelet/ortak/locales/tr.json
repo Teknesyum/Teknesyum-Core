@@ -1,0 +1,15 @@
+{
+  "dil": {
+    "ad": "Türkçe",
+    "sec": "Dil"
+  },
+  "ana": {
+    "selam": "Merhaba, {ad}",
+    "ekle": "Dosya ekle",
+    "dosya": {
+      "one": "{sayi} dosya",
+      "other": "{sayi} dosya"
+    },
+    "tasima": "Kaynak: {kaynak}, hedef: {hedef}"
+  }
+}

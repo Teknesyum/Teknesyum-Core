@@ -1,0 +1,24 @@
+<Window x:Class="Uygulama.AnaPencere"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="__AD__" Width="720" Height="480"
+        Background="{DynamicResource brand.surface}"
+        Foreground="{DynamicResource role.text}"
+        FontFamily="{DynamicResource font.sans}"
+        FontSize="{DynamicResource size.fs-2}">
+    <StackPanel Margin="{DynamicResource space.5.kenar}">
+        <TextBlock x:Name="Selam" FontSize="{DynamicResource size.fs-4}" Margin="{DynamicResource space.3.alt}" />
+        <TextBlock x:Name="Dosya" Margin="{DynamicResource space.3.alt}" />
+        <TextBlock x:Name="Tasima" Margin="{DynamicResource space.3.alt}" />
+        <Button Content="{Tr 'ana.ekle'}" Click="DosyaEkle" HorizontalAlignment="Left"
+                Padding="{DynamicResource space.2.kenar}" Margin="{DynamicResource space.3.alt}"
+                Background="{DynamicResource brand.renk-1}" Foreground="{DynamicResource brand.black}" />
+        <StackPanel Orientation="Horizontal">
+            <Label x:Name="DilEtiketi" Content="{Tr 'dil.sec'}" Target="{Binding ElementName=Diller}"
+                   Foreground="{DynamicResource role.text}" />
+            <ComboBox x:Name="Diller" DisplayMemberPath="Ad" SelectedValuePath="Kimlik"
+                      AutomationProperties.LabeledBy="{Binding ElementName=DilEtiketi}"
+                      SelectionChanged="DilDegisti" />
+        </StackPanel>
+    </StackPanel>
+</Window>

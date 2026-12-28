@@ -750,6 +750,63 @@ function testScaffold() {
   sweep(repo);
 }
 
+function testIskelet() {
+  const SCAFFOLD = path.join(CORE, 'scripts', 'scaffold.js');
+  const { targets, slug } = require(SCAFFOLD);
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-isk-'));
+  const list = (d, on = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? list(path.join(d, e.name), on + e.name + '/') : [on + e.name]).sort();
+  const print = (d) => list(d).map((f) => f + ':' + require('crypto').createHash('sha256').update(fs.readFileSync(path.join(d, f))).digest('hex')).join('\n');
+  const call = (t, dir, ad) => run(process.execPath, [SCAFFOLD, 'iskelet', t, '--ad', ad || 'Işık Ölçer', '--root', dir]);
+  const lock = { web: 'package-lock.json', rust: 'Cargo.lock', wpf: 'packages.lock.json', avalonia: 'packages.lock.json' };
+
+  ok('the skeleton has four targets', targets().join() === 'avalonia,rust,web,wpf', targets().join());
+  ok('a Turkish name gives a plain package name', slug('Işık Ölçer') === 'isik-olcer' && slug('3D Çizim') === 'app-3d-cizim');
+  for (const t of targets()) {
+    const dir = path.join(base, t);
+    const r = call(t, dir);
+    const files = r.status === 0 ? list(dir) : [];
+    const want = ['AGENTS.md', 'CLAUDE.md', '.gitignore', 'locales/en.json', 'locales/tr.json', 'theme/neon.tokens.json', 'tests/diller.mjs', lock[t]];
+    ok('the ' + t + ' skeleton is whole', want.every((f) => files.includes(f)), r.stderr || files.join());
+    ok('the ' + t + ' skeleton leaves no placeholder', files.length > 0 && !files.some((f) => /__(AD|SLUG)__/.test(f + fs.readFileSync(path.join(dir, f), 'utf8'))));
+    ok('the ' + t + ' notes are short', files.length > 0 && fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8').trimEnd().split('\n').length <= 20);
+    const before = print(dir);
+    ok('a second ' + t + ' run changes nothing', call(t, dir, 'Baska').status === 2 && print(dir) === before);
+  }
+
+  const old = path.join(base, 'old');
+  fs.mkdirSync(path.join(old, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(old, 'src', 'a.js'), '1');
+  const was = print(old);
+  ok('a folder with a project is left alone', call('web', old).status === 2 && print(old) === was);
+  const fresh = path.join(base, 'fresh');
+  fs.mkdirSync(fresh);
+  fs.writeFileSync(path.join(fresh, 'README.md'), 'mine');
+  fs.writeFileSync(path.join(fresh, '.gitignore'), 'mine');
+  ok('a new repository keeps its own files', call('rust', fresh).status === 0 && ['README.md', '.gitignore'].every((f) => fs.readFileSync(path.join(fresh, f), 'utf8') === 'mine'));
+  ok('a name that could break a file is refused', call('web', path.join(base, 'bad'), 'a"<b>').status === 2 && !fs.existsSync(path.join(base, 'bad')));
+
+  const web = path.join(base, 'web');
+  const en = path.join(web, 'locales', 'en.json');
+  const text = fs.readFileSync(en, 'utf8');
+  const check = () => run(process.execPath, [path.join(web, 'tests', 'diller.mjs')]);
+  ok('matching languages pass', check().status === 0);
+  fs.writeFileSync(en, text.replace(/^.*"ekle".*\n/m, ''));
+  const miss = check();
+  ok('a missing key fails', miss.status === 1 && miss.stderr.includes('ana.ekle'), miss.stderr);
+  fs.writeFileSync(en, text.replace('To {hedef}', 'To {yer}'));
+  const other = check();
+  ok('a different placeholder fails', other.status === 1 && other.stderr.includes('ana.tasima'), other.stderr);
+  sweep(base);
+}
+
+function testCodexLag() {
+  const { codexWaits } = require(path.join(CORE, 'scripts', 'release.js'));
+  ok('Codex stays when nothing is needed', codexWaits('0.96.2', '0.96.2') && codexWaits('0.97.0', '0.96.2') && codexWaits('0.100.0', '0.99.0'));
+  ok('Codex moves when a release needs it', !codexWaits('0.96.2', '0.97.0') && !codexWaits('0.99.0', '0.100.0'));
+  ok('Codex moves when asked', !codexWaits('0.96.2', '0.96.2', true));
+}
+
 function testMapGuards() {
   const root = fixture();
   const MAP = path.join(CORE, 'scripts', 'map.js');
@@ -2934,6 +2991,8 @@ function main() {
     ['wiring', testWiring],
     ['language', () => testLanguage(root)],
     ['scaffold', testScaffold],
+    ['iskelet', testIskelet],
+    ['codex lag', testCodexLag],
     ['map guards', testMapGuards],
     ['chime', testChime],
     ['loop gate', testLoop],

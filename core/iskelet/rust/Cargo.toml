@@ -1,0 +1,11 @@
+[package]
+name = "__SLUG__"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = "=0.3.0"
+rust-i18n = "=4.2.4"
+serde_json = "1"
+sys-locale = "0.3"

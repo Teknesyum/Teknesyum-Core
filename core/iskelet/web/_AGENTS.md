@@ -1,0 +1,14 @@
+# __AD__
+
+React ve Electron.
+
+- Kur: `npm ci`
+- Çalıştır: `npm run dev`
+- Derle: `npm run build`, masaüstü: `npm run app`
+- Test: `npm test`
+
+Ekranda görünen her metin `locales/<dil>.json` içinde durur, koda yazılmaz. Yeni dil bir
+dosyadır: `en.json` kopyalanır, çevrilir, yeniden derlenir. Yer tutucu `{ad}`, çoğul
+anahtarı `.one` ve `.other`. Türkçede sayıdan sonra isim tekil, değişkene ek gelmez.
+
+Renk, yazı tipi ve boşluk `theme/*.tokens.json` içinde durur, koda yazılmaz.

@@ -121,8 +121,8 @@ Her özellik, sade dille. Her birinin teknik ayrıntısı
   raporlar için sayı denetçisi, lisans ve imza yazıcı, kurulum betiği, sağlık kontrolü,
   proje taraması ve sürüm betiği.
 - **Claude Code dışındaki araçlar.** Aynı denetimler Cursor'un kendi ajanında, Gemini
-  CLI'de, Antigravity'de ve Codex'te çalışır. Claude, Antigravity ve Codex tek sürümü ve aynı
-  proje dosyalarını paylaşır; her biri ötekinin ne yaptığını görür.
+  CLI'de, Antigravity'de ve Codex'te çalışır. Claude, Antigravity ve Codex aynı proje
+  dosyalarını paylaşır; her biri ötekinin ne yaptığını görür.
 - **Tasarım ve denetim notları.** Kütüphanede arayüz tasarlamak ve arayüz denetlemek için
   raflar var.
 
@@ -529,8 +529,10 @@ beklerken `bus.js limit` bunu söyler.
 Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
 görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.
 
-`release.js publish` kurulu Antigravity ve Codex sürümlerini de Claude'unkiyle birlikte
-yayımlanan sürüme taşır; `release.js sync` yalnız bu adımı koşar.
+`release.js publish` kurulu Antigravity sürümünü de Claude'unkiyle birlikte yayımlanan sürüme
+taşır; `release.js sync` yalnız bu adımı koşar. Codex sürümü yalnız sürüm notu `--codex` ile
+yazıldıysa ya da `release.js sync --codex` ile taşınır: Codex, eklentideki her değişiklikten
+sonra kancalara yeniden güven onayı ister; ona bir şey getirmeyen sürüm onu yerinde bırakır.
 
 ### Yalnız Çağrılınca Çalışan Araçlar
 
@@ -544,7 +546,7 @@ yayımlanan sürüme taşır; `release.js sync` yalnız bu adımı koşar.
 | `scripts/agency.js` | [agency-agents](https://github.com/msitarzewski/agency-agents) deposu artık kütüphanenin `agency` rafı, komutlar aynı (`find` kendi puanlamasını kullanır, `show` ve `record` kütüphaneninkidir): `find ui` seçer, `show <slug> --lean` rolü kişilik ve ölçüt bloklarını atarak alt ajana verir, `record` alışverişi `docs/danisma/` altına yazar. `show` bir koltuk izi bırakır, sonraki `Stop` onu sohbette `Koltuk: <slug> okundu · <n> KB` diye basar; satır bağlama girmez. Hiçbiri ajan olarak kurulmaz; liste bağlama hiç girmez. |
 | `scripts/manset.js` | Markdown raporu denetler: düzyazıdaki her sayı aynı bölümün tablosunda ya da listesinde bulunmalı. |
 | `scripts/gozcu.js` | Ölçüm için araya giren proxy: oturumu `ANTHROPIC_BASE_URL=http://127.0.0.1:8790` ile ona yönlendirin. Her `/messages` çağrısı `~/.claude/teknesyum/gozcu/<gün>.jsonl` dosyasına bir satır ekler: model, system/tools/messages baytı, system ve tools önekinin özeti (değişirse önbellek kırılmıştır), usage, ilk bayt süresi ve toplam süre. Başlıklar ve mesaj metni hiç yazılmaz. `--upstream` onu başka bir proxy önüne zincirler. Hiçbir kanca başlatmaz. |
-| `scripts/scaffold.js` | Lisans, imza bloğu, dil linki: modelin asla yazmadığı sabit metinler. |
+| `scripts/scaffold.js` | Lisans, imza bloğu, dil linki: modelin asla yazmadığı sabit metinler. `iskelet <web\|rust\|wpf\|avalonia>` derlenip açılan yeni bir proje kurar: metinler `locales/`, renk ve yazı tipi `theme/` içinde, bağımlılıklar kilitli. Yeni dil bir dosyadır. İçinde proje olan klasöre hiçbir şey yazmaz. |
 | `scripts/setup.js` | Makine ayarı: dil, zil, özel depo, projeler klasörü. Statusline `~/.claude/teknesyum/` altındaki `bridge.js` kopyasını koşar; eski eklenti sürümlerinin budanması onu kırmaz. `--host cursor\|gemini\|antigravity` adaptörü o hosta bağlar, `--remove` çıkarır. |
 | `scripts/doctor.js` | Sekiz kontrol: node, git, sürüm, kancalar, statusline, önbellek, harita, günlükler. `cache` deponun kancalarını, betiklerini ve metinlerini kurulu eklentiyle karşılaştırır, henüz canlı olmayan her dosyayı adıyla basar. |
 | `scripts/scan.js` | Projenin kendisine sekiz salt okunur kontrol: lisans yüzeyleri, beş dosya eşiğine karşı plan, devir boşlukları, sürüme karşı belgeler, test betiği, `trash/` atıfları, `tmp/` dışında kalmış geçici dosyalar, harita. Yazmaz, model çağırmaz, bağlama taşımaz; profil yalnız belge kümesini genişletir. |
