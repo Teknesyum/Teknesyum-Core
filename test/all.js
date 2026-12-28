@@ -629,6 +629,19 @@ function testLanguage(root) {
   ok('a T0 with a word after it takes an empty seat', md.yonetici(ekli, 'y1', false, '--- Proje T0 Yönetici') === true);
   ok('and a new session is not named T0 beside it', md.yonetici(ekli, 'y2', true) === false);
   ok('a topic that mentions T0 does not take a held seat', md.yonetici(ekli, 'y3', false, '--- Proje T0 Hatası') === false && md.yonetici(ekli, 'y1', false) === true);
+  ok('each app keeps its own T0 for a project', md.yonetici(ekli, 'c1', true, '', 'codex') === true && md.yonetici(ekli, 'c2', true, '', 'codex') === false && md.yonetici(ekli, 'a1', true, '', 'antigravity') === true && md.yonetici(ekli, 'y1', false) === true);
+  {
+    const istem = (ad, no) => 'Kök: C:\\x\nGörevin: C:\\x\\docs\\isler\\2026-12-28-' + ad + '\\gorev-' + no + '-codex.md\nDosyayı oku.';
+    const ws = 'ad-isci-' + Date.now();
+    const bosT0 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-g-'));
+    fs.mkdirSync(path.join(bosT0, '.git'));
+    const g1 = md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '01'), null);
+    ok('a worker session is named after its task', g1 === '--- Proje Iskeleti G01' || g1 === '--- Proje İskeleti G01', g1);
+    ok('and does not take the T0 seat', md.yonetici(bosT0, 'baska', true, '', 'codex') === true);
+    ok('the next task renames it', / G02$/.test(md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '02'), null)));
+    ok('a worker title the owner set stays', md.ad({ session_id: ws, cwd: bosT0, _host: 'codex', session_title: 'Benim' }, istem('proje-iskeleti', '03'), null) === '');
+    sweep(bosT0);
+  }
   const ks = 'kayma-' + Date.now();
   const k1 = md.ad({ session_id: ks, cwd: repo }, 'tmp yoluna açtığım projeleri listele', null);
   const kj = (p) => md.ad({ session_id: ks, cwd: repo, session_title: k1 }, p, null);
@@ -3254,6 +3267,11 @@ function testLimit() {
     }
     sweep(dir);
   }
+}
+
+for (const f of ['codex-ad.js', 'antigravity-ad.js']) {
+  const p = path.join(__dirname, f);
+  if (fs.existsSync(p)) require(p)({ ok, sweep });
 }
 
 main();

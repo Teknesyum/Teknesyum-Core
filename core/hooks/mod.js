@@ -511,10 +511,10 @@ function proje(cwd) {
 
 const T0_SURE = 7 * 24 * 3600000;
 
-function yonetici(cwd, sid, sor, baslik) {
+function yonetici(cwd, sid, sor, baslik, host) {
   const dir = kok(cwd);
   if (!dir) return false;
-  const f = stateFile('t0-' + crypto.createHash('sha1').update(path.resolve(dir).toLowerCase()).digest('hex').slice(0, 12));
+  const f = stateFile('t0-' + crypto.createHash('sha1').update(path.resolve(dir).toLowerCase()).digest('hex').slice(0, 12) + (host && host !== 'claude' ? '-' + host : ''));
   if (/\sT0$/.test(baslik || '')) { write(f, { sid, at: Date.now() }); return true; }
   const s = read(f);
   const bos = !s || !s.sid || Date.now() - (s.at || 0) > T0_SURE;
@@ -537,14 +537,31 @@ function konu(prompt) {
   return out;
 }
 
+function isAdi(prompt) {
+  const m = /^\s*Görevin:\s*(.+?)\s*$/m.exec(String(prompt || ''));
+  const p = m ? m[1].split(/[\\/]/) : [];
+  const no = /^gorev-(\d+)-/i.exec(p[p.length - 1] || '');
+  const is = (p[p.length - 2] || '').replace(/^\d{4}-\d{2}-\d{2}-/, '').split('-').filter(Boolean)
+    .map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' ');
+  return no && is ? '--- ' + is + ' G' + no[1] : '';
+}
+
 function ad(j, prompt, m) {
   if (!j.session_id || settings().titles === false) return '';
   const f = stateFile('ad-' + String(j.session_id || 'none'));
   const s = read(f);
   const cwd = j.cwd || process.cwd();
-  if (j.session_title) yonetici(cwd, j.session_id, false, j.session_title);
+  const h = j._host;
+  if (j.session_title) yonetici(cwd, j.session_id, false, j.session_title, h);
+  const gorev = isAdi(prompt);
+  if (gorev && ISCI.test(prompt)) {
+    const now = j.session_title || (s && s.title) || '';
+    if (now === gorev || / T0(\s|$)/.test(now) || (now && !(s && s.gorev && s.title === now))) return '';
+    write(f, { at: Date.now(), title: gorev, gorev: true });
+    return gorev;
+  }
   if (s) {
-    yonetici(cwd, j.session_id, false);
+    yonetici(cwd, j.session_id, false, '', h);
     if (s.title && !s.fixed && j.session_title && j.session_title !== s.title && Date.now() - s.at <= 3600000) {
       write(f, { ...s, fixed: true });
       return s.title;
@@ -552,7 +569,7 @@ function ad(j, prompt, m) {
     return kayma(f, s, j.session_title || s.title, prompt, m);
   }
   if (m || j.session_title) return '';
-  const k = yonetici(cwd, j.session_id, true) ? 'T0' : konu(prompt);
+  const k = yonetici(cwd, j.session_id, true, '', h) ? 'T0' : konu(prompt);
   const title = !k ? '' : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
   write(f, { at: Date.now(), title });
   return title;
@@ -648,7 +665,7 @@ function handle(j) {
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
   const all = [para, ret, koken, yeni, is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
-  const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m || is);
+  const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
   if (all) out.additionalContext = all;
@@ -658,4 +675,4 @@ function handle(j) {
 
 if (require.main === module) main(handle, { log: 'mod.js' });
 
-module.exports = { hazir, devirAl, HAZIR, arastirma, issues, proje, konu, ad, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
+module.exports = { hazir, devirAl, HAZIR, arastirma, issues, proje, konu, ad, isAdi, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
