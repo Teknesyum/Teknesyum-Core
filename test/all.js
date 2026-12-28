@@ -3232,13 +3232,12 @@ function testLimit() {
     const stale = { claude: { ...reading(now - 5 * 3600000 - 1), source: 'manual' }, codex, antigravity: live };
     const table = limit.table(stale, 'orta', rows, Math.max(now, live?.at || 0));
     const unknown = /unknown|bilinmiyor/;
-    const unmeasured = /unmeasured|ölçülmedi/;
     const lines = table.split('\n');
     ok('limit: stale or missing readings display unknown with the other window intact',
       unknown.test(lines[1]) && unknown.test(lines[2]) && unknown.test(lines[4]) && lines[3].includes('100%'));
     ok('limit: one measured window is shown independently and does not rank the agent',
-      lines[3].trimEnd().endsWith('  3') && unmeasured.test(lines[4]) &&
-      !unmeasured.test(lines[3]) && lines[1].startsWith('claude') && lines[3].startsWith('codex'));
+      lines[3].trimEnd().endsWith('  3') && /  (unmeasured|ölçülmedi)$/.test(lines[4].trimEnd()) &&
+      lines[1].startsWith('claude') && lines[3].startsWith('codex'));
 
     const kok = fs.realpathSync.native(dir);
     const git = (...args) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: kok });
@@ -3255,11 +3254,25 @@ function testLimit() {
     fs.utimesSync(log1, new Date(now - 3600000), new Date(now - 3600000));
     fs.utimesSync(log2, new Date(now - 3600000), new Date(now - 3600000));
     is.run(['gorev', taskFile], kok, fake);
+    limit.startWork(taskFile, Date.now() + 1);
+    limit.startWork(taskFile, Date.now() + 60000);
     fs.writeFileSync(report, 'Durum: BİTTİ\n');
+    const bitis = new Date(Date.now() + 6 * 60000);
+    fs.utimesSync(report, bitis, bitis);
     is.run(['kabul', taskFile], kok, fake);
     const saved = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, 'teknesyum', 'limit-samples.jsonl'), 'utf8'));
     ok('limit: task issue and successful acceptance persist the worker delta', calls === 2 && saved.agent === 'codex' &&
       saved.model === '6.2 Sol' && saved.effort === 'medium' && saved.size === 'orta' && saved.points.short === 4);
+    ok('limit: the time from the first worker prompt to the accepted report is stored', saved.minutes === 6 &&
+      limit.worked(taskFile, 0, report) === null);
+    const hizli = [2, 9, 4].map((minutes, i) => ({ ...saved, points: {}, minutes, at: now + i }));
+    ok('limit: speed shows the median with its sample count and does not feed the cost estimate',
+      /4 (min|dk) \(3\)/.test(limit.table({}, 'orta', hizli, now)) && limit.estimates(hizli, 'codex', 'orta', 'short') === null);
+    require('../core/hooks/mod.js').handle({ hook_event_name: 'UserPromptSubmit', session_id: 'hiz', cwd: kok,
+      prompt: 'Kök: ' + kok + '\nGörevin: ' + taskFile + '\nDosyayı oku.' });
+    fs.utimesSync(report, new Date(Date.now() + 120000), new Date(Date.now() + 120000));
+    ok('limit: the worker prompt hook starts the clock', limit.worked(taskFile, 0, report) > 1.9);
+    limit.clearStart(taskFile);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key];

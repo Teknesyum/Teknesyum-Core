@@ -401,5 +401,6 @@ Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > pl
 - [x] B2. Antigravity limiti resmi yoldan okunuyor (`agy usage --json`); üç rapor: [klasör](isler/2026-12-28-antigravity-limiti/). CLI kuruldu, komut canlı çalıştı.
 - [x] B3. Kalibrasyon ve yönetici sırası plana girdi. Antigravity onayladı, Codex kalibrasyona revizyon istedi; itirazı olduğu gibi alındı (`e65a170d0047`). Sahip onayladı.
 - [x] C. Yapım: beş adım bitti, 0.95.0'da. Canlı deneme A ve B geçti ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)).
-- [ ] D. Oturum adları üç uygulamada: T0 koltuğu uygulama başına, işçi oturumu `--- <İş> G<no>` (Core tarafı bitti). Codex ve Antigravity kendi sürümünü yazıyor: [görevler](isler/2026-12-28-oturum-adlari/). İkisi kabul edilince 0.96.0.
+- [x] D. Oturum adları: T0 koltuğu uygulama başına, işçi oturumu `--- <İş> G<no>`. Codex kendi adını resmi `thread/name/set` ile koyuyor; Antigravity'de istem okuma düzeldi, ad koymak uygulamanın belirtecini istiyor ve sahibin kararını bekliyor ([raporlar](isler/2026-12-28-oturum-adlari/)). 0.96.0.
+- [x] D2. Ajan hızı: süre her kabulde ölçülüyor, limit tablosunda görünüyor ([ölçümler](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)).
 - [ ] E. Proje iskeleti: [plan](isler/2026-12-28-proje-iskeleti/plan.md) yazıldı, üç ajanın ve sahibin onayı bekleniyor.

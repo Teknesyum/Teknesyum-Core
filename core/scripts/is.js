@@ -193,9 +193,10 @@ function gorev(file, opt) {
   }
   const foto_ = eski ? eski.foto : foto(top);
   bus.seal(kok);
+  if (!eski) limit.clearStart(g.file);
   const once = opt.readLimit(g.ajan);
   const at = Date.now();
-  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
+  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
   return istem(g);
 }
 
@@ -233,7 +234,13 @@ function kabul(file, opt) {
   const d = DURUM.exec(rap);
   if (!d) ret('raporDurum', { F: r.rapor });
   if (d[1] === 'TAKILDI') ret('takildi', { F: r.rapor });
-  const dus = (k, map) => { write(kf, { ...r, ret: r.ret + 1 }); ret(k, map); };
+  const tur = limit.worked(g.file, r.at, r.rapor);
+  const sure = tur === null || r.sure === null ? null : (r.sure || 0) + tur;
+  const dus = (k, map) => {
+    limit.clearStart(g.file);
+    write(kf, { ...r, ret: r.ret + 1, sure });
+    ret(k, map);
+  };
   const once = alanDisi(kok, top, r);
   if (once.kotu.length) dus('disari', { L: once.kotu.join('\n  ') });
   const c = spawnSync(g.a.Kabul, { cwd: kok, shell: true, encoding: 'utf8', windowsHide: true, timeout: opt.sure || 600000, maxBuffer: 64 * 1024 * 1024 });
@@ -245,13 +252,15 @@ function kabul(file, opt) {
   const files = [...new Set([...sonra.iyi, slash(path.relative(top, g.file))])];
   const oz = ozler(top, files);
   for (const o of aciklar(kok)) write(kayit(kok, o.gorev), { ...o, foto: { ...o.foto, oz: { ...o.foto.oz, ...oz } } });
-  if (!opt.dirty) limit.saveSample({ ...r, at: r.limitAt ?? r.at }, kok, opt.readLimit);
+  limit.clearStart(g.file);
+  limit.saveSample({ ...r, at: r.limitAt ?? r.at }, kok, opt.readLimit, sure, !opt.dirty);
   return say('gecti', { O: cikti, C: 'git add -- ' + files.map((f) => '"' + f + '"').join(' ') });
 }
 
 function birak(file) {
   const abs = path.resolve(file);
   try { fs.unlinkSync(kayit(path.dirname(abs), abs)); } catch { ret('kayitYok'); }
+  limit.clearStart(abs);
   return say('birakildi', { F: abs });
 }
 

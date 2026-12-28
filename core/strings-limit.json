@@ -12,6 +12,8 @@
   "reset": {"en":"Reset (UTC)","tr":"Sıfırlanma (UTC)"},
   "source": {"en":"Source","tr":"Kaynak"},
   "estimate": {"en":"%B estimate (points)","tr":"%B tahmini (puan)"},
+  "duration": {"en":"%B time (samples)","tr":"%B süresi (ölçüm)"},
+  "speed": {"en":"%M min (%N)","tr":"%M dk (%N)"},
   "small": {"en":"Small","tr":"Küçük"},
   "medium": {"en":"Medium","tr":"Orta"},
   "large": {"en":"Large","tr":"Büyük"},

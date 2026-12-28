@@ -637,6 +637,9 @@ function handle(j) {
   const para = parazit(j);
   if (para) shown.push(banner('banner.parazit'));
   const is = isci(j.session_id, prompt);
+  if (ISCI.test(prompt)) {
+    try { require('./limit.js').startWork(/^\s*Görevin:\s*(.+?)\s*$/m.exec(prompt)[1]); } catch {}
+  }
   const pre = is ? '' : later(j.cwd || process.cwd(), j.session_id);
   const m = mark(prompt);
   expect(j.session_id, m ? m.rest : prompt, j.cwd || process.cwd());

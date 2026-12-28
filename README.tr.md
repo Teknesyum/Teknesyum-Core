@@ -515,8 +515,13 @@ kabul komutunu koşar, `durum` açık görevleri listeler, `birak` birini bırak
 `node core/scripts/bus.js limit` 5 saatlik ve haftalık limitten kalanı gösterir. Codex kendi
 uygulama sunucusundan, Antigravity `agy usage --json` ile okunur; ikisi de token harcamaz.
 Claude'un değeri elle yazılır: `bus.js limit claude 60 80`. Kabul edilen her görev ne kadar
-tuttuğunu örnek olarak ekler; üç temiz örnekten sonra `--boy=orta` ortancayı gösterir. Tablo
-ajan seçmez.
+tuttuğunu örnek olarak ekler; üç temiz örnekten sonra `--boy=orta` ortancayı gösterir. Aynı
+tablo her ajanın o boydaki işi kaç dakikada bitirdiğini de ölçüm sayısıyla yazar; süre istemi
+aldığı andan kabul edilen raporuna kadardır. Tablo ajan seçmez.
+
+Her uygulamanın kendi `--- <Proje> T0` yeri vardır; işçi oturumu görevinin adını alır:
+`--- <İş> G01`. Claude ve Codex adı kendisi koyar, elle verilen ad kalır. Antigravity
+kancalara konuşmanın adını değiştirme yolu vermez, orada ad uygulanmaz.
 
 Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
 görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.

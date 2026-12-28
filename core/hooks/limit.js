@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
 const { createInterface } = require('readline');
 const { home, configRoot, stateFile, read, write, lang } = require('./lib.js');
@@ -298,32 +299,58 @@ function profile(agent, model, effort) {
   return { model: model || DEFAULTS[agent].model, effort: effort || DEFAULTS[agent].effort };
 }
 
-function saveSample(task, cwd, readLimit = readBestEffort) {
-  if (!task.limit) return;
+const startFile = (file) => {
+  const full = path.resolve(file).replace(/\\/g, '/');
+  return stateFile('is-basla-' + crypto.createHash('sha256').update(WIN ? full.toLowerCase() : full).digest('hex').slice(0, 12));
+};
+
+function startWork(file, now = Date.now()) {
+  const state = startFile(file);
+  if (!read(state)) write(state, { at: now });
+}
+
+function clearStart(file) {
+  try { fs.unlinkSync(startFile(file)); } catch {}
+}
+
+function worked(file, since, report) {
+  const start = read(startFile(file))?.at;
+  const minutes = (mtime(report) - start) / 60000;
+  return start >= since && minutes > 0 ? minutes : null;
+}
+
+function saveSample(task, cwd, readLimit = readBestEffort, minutes = null, clean = true) {
   try {
-    const after = readLimit(task.ajan);
+    const after = clean && task.limit ? readLimit(task.ajan) : null;
     const now = Date.now();
-    const row = sample(task, after, now, () => overlapping(task.ajan, cwd, task.limit.at, now));
-    if (!row) return;
+    const cost = after && sample(task, after, now, () => overlapping(task.ajan, cwd, task.limit.at, now));
+    if (!cost && !minutes) return;
+    const row = cost || { agent: task.ajan, ...profile(task.ajan, task.model, task.effort), size: task.boy, points: {}, at: now };
+    if (minutes) row.minutes = Math.round(minutes * 10) / 10;
     const file = sampleFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, JSON.stringify(row) + '\n', 'utf8');
   } catch {}
 }
 
-function estimates(rows, agent, size, key, selected = DEFAULTS[agent]) {
+function measured(rows, agent, size, pick, selected = DEFAULTS[agent]) {
   const values = rows.filter((r) => r?.agent === agent && r.size === size && r.model === selected.model &&
-    r.effort === selected.effort && Number.isFinite(r.at) && Number.isFinite(r.points?.[key]) && r.points[key] > 0)
-    .sort((a, b) => b.at - a.at).slice(0, 10).map((r) => r.points[key]).sort((a, b) => a - b);
-  if (values.length < 3) return null;
+    r.effort === selected.effort && Number.isFinite(r.at) && Number.isFinite(pick(r)) && pick(r) > 0)
+    .sort((a, b) => b.at - a.at).slice(0, 10).map(pick).sort((a, b) => a - b);
+  if (!values.length) return { count: 0, median: null };
   const mid = Math.floor(values.length / 2);
-  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+  return { count: values.length, median: values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2 };
+}
+
+function estimates(rows, agent, size, key, selected) {
+  const { count, median } = measured(rows, agent, size, (r) => r.points?.[key], selected);
+  return count < 3 ? null : median;
 }
 
 function table(readings, size, rows, now) {
   const number = new Intl.NumberFormat(lang(), { maximumFractionDigits: 4 });
   const lines = [['agent', 'window', 'remaining', 'age', 'reset', 'source'].map((key) => say(key))];
-  if (size) lines[0].push(say('estimate', { B: say(SIZES[size]) }));
+  if (size) lines[0].push(say('duration', { B: say(SIZES[size]) }), say('estimate', { B: say(SIZES[size]) }));
   for (const agent of AGENTS) {
     const reading = readings[agent];
     for (const key of WINDOWS) {
@@ -336,6 +363,8 @@ function table(readings, size, rows, now) {
       ];
       if (size) {
         const value = estimates(rows, agent, size, key);
+        const speed = measured(rows, agent, size, (r) => r.minutes);
+        line.push(speed.count ? say('speed', { M: number.format(speed.median), N: speed.count }) : say('unmeasured'));
         line.push(value === null ? say('unmeasured') : number.format(value));
       }
       lines.push(line);
@@ -362,4 +391,4 @@ if (require.main === module) {
   liveCodex().then((result) => process.stdout.write(JSON.stringify(result))).catch(() => { process.exitCode = 1; });
 }
 
-module.exports = { command, readAgent, readBestEffort, saveSample, codexReading, codexBackup, sample, estimates, overlapping, table };
+module.exports = { command, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, sample, estimates, overlapping, table };

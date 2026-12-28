@@ -106,6 +106,35 @@ function arg(v) {
   return s;
 }
 
+function agyPrompt(raw) {
+  const direct = String((raw && raw.lastUserInput) || '').trim();
+  if (direct) return direct;
+  const file = String((raw && raw.transcriptPath) || '');
+  if (!file) return '';
+  try {
+    const fs = require('fs');
+    const size = fs.statSync(file).size;
+    if (!size) return '';
+    const len = Math.min(size, 256 * 1024);
+    const buf = Buffer.alloc(len);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, len, size - len); } finally { fs.closeSync(fd); }
+    const lines = buf.toString('utf8').split(/\r?\n/);
+    if (len < size) lines.shift();
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i].trim()) continue;
+      let row;
+      try { row = JSON.parse(lines[i]); } catch { continue; }
+      if (!row || (row.type !== 'USER_INPUT' && row.source !== 'USER_EXPLICIT')) continue;
+      const body = String(row.content || '');
+      const m = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i.exec(body);
+      const clean = (m ? m[1] : body.replace(/<ADDITIONAL_METADATA>[\s\S]*$/i, '')).trim();
+      if (clean) return clean;
+    }
+  } catch {}
+  return '';
+}
+
 function antigravity(ev, raw) {
   const lib = require('./lib.js');
   const session = String(raw.conversationId || 'none');
@@ -129,8 +158,12 @@ function antigravity(ev, raw) {
   if (ev === 'SessionStart') return steps(context(load('count').handle({ ...base, hook_event_name: 'SessionStart', source: 'startup' })));
   if (ev === 'PreInvocation') {
     const st = lib.read(pend) || {};
-    const prompt = String(raw.lastUserInput || '');
     let ctx = st.ctx || '';
+    if (Number(raw.invocationNum) > 0) {
+      if (st.ctx) lib.write(pend, { prompt: st.prompt || '' });
+      return steps(ctx);
+    }
+    const prompt = agyPrompt(raw);
     try {
       const busNote = load('bus').checkSince(cwd, 'antigravity', session);
       if (busNote) ctx = [ctx, busNote].filter(Boolean).join('\n\n');
@@ -175,4 +208,4 @@ if (require.main === module) {
   main((j) => run(host, ev, j), { log: 'host.js ' + host + ' ' + ev, empty: '{}' });
 }
 
-module.exports = { run, cursor, gemini, antigravity, HOSTS };
+module.exports = { run, cursor, gemini, antigravity, agyPrompt, HOSTS };
