@@ -1345,6 +1345,16 @@ function testDustur() {
   const out = mod.arastirma({ cwd, transcript_path: tp, session_id: 'dustur' + process.pid }, 'yeni bir dosya gezgini yazalım');
   ok('new-project note names Rust and the motion scaffold', /Rust/.test(out) && /scaffold\.js hareket/.test(out), out);
   ok('new-project note points at the düstur book', /tercihler[\\/]dustur\.md/.test(out), out);
+  const ev = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ev-'));
+  const eski = { USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME };
+  process.env.USERPROFILE = process.env.HOME = ev;
+  const not = (ad) => mod.arastirma({ cwd: fs.mkdtempSync(path.join(ev, ad)), transcript_path: tp, session_id: ad + process.pid }, 'yeni bir dosya gezgini yazalım');
+  const tek = not('tek');
+  fs.mkdirSync(path.join(ev, '.codex', 'teknesyum-marketplace', 'teknesyum-core-codex'), { recursive: true });
+  const cok = not('cok');
+  for (const k of Object.keys(eski)) if (eski[k] === undefined) delete process.env[k]; else process.env[k] = eski[k];
+  ok('new-project note adds the approval step only when another agent is installed', tek && !/Three Agents/.test(tek) && /Three Agents/.test(cok) && cok.startsWith(tek), cok);
+  sweep(ev);
 }
 
 function testJobs() {

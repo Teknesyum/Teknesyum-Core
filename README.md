@@ -518,6 +518,12 @@ the repository root, whichever subfolder each was opened in:
 folder ignores itself in git. Reports cost no tokens; a session gets one line at its start
 when a peer is active, and one line when a peer has written a file it is about to edit.
 
+One agent can manage the others. `node core/scripts/is.js` keeps each job in
+`docs/isler/<date>-<name>/`: `yeni` opens the folder and the task files, `gorev` checks a task
+and prints a four-line prompt for you to carry, `kabul` checks that the worker wrote only the
+files it was given and runs the acceptance command, `durum` lists open tasks, `birak` drops
+one. An approval is tied to the plan's digest, so a changed plan needs a new one.
+
 It warns, it does not lock: Core does not hand out work, does not merge, and does not see
 files written by a shell command. Two agents that must change the same files at the same
 time should each have their own git worktree.

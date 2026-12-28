@@ -587,6 +587,14 @@ function devirAl(cwd) {
   return fs.existsSync(path.join(cwd, 'DEVIR.md')) && fs.existsSync(path.join(cwd, 'DEVIR-HAZIR.md')) ? t('mod.devirAl') : '';
 }
 
+function ucAjan() {
+  const ev = require('os').homedir();
+  const kurulu = [['.codex', 'teknesyum-marketplace', 'teknesyum-core-codex'], ['.gemini', 'config', 'plugins', 'teknesyum-core-ag']].some((p) => fs.existsSync(path.join(ev, ...p)));
+  if (!kurulu) return '';
+  const m = require('../strings-is.json').duzen;
+  return ' ' + (m[require('./lib.js').lang()] || m.en);
+}
+
 function arastirma(j, prompt) {
   if (settings().arastirma === false || !j.transcript_path || prompt.trim().length < 12) return '';
   const cwd = j.cwd || process.cwd();
@@ -597,7 +605,7 @@ function arastirma(j, prompt) {
   try { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, new Date().toISOString()); } catch {}
   if (n > 1) return '';
   shown.push(banner('banner.arastirma'));
-  return t('mod.arastirma').replace('%D', path.join(lib.privateDir(), 'tercihler', 'dustur.md'));
+  return t('mod.arastirma').replace('%D', path.join(lib.privateDir(), 'tercihler', 'dustur.md')) + ucAjan();
 }
 
 function handle(j) {

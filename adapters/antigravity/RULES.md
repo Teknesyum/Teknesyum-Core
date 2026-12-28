@@ -7,6 +7,7 @@
 - Bir istemde birden çok iş varsa `.claude/jobs.md`'ye `- [ ] iş` olarak listele, biteni `- [x]` yap; açık kalan yalnız `- [ ] iş — gerekçe` olarak (kullanıcıyı bekliyor, depo dışında tıkalı ya da devir). Sayı veya büyüklük gerekçe değildir.
 - Ertelenen her şey `.claude/acik.md`'ye `- [ ] iş — zaman — gerekçe` olarak yazılır (`sonra.md` yok). Defter gösterildiğinde yaptığını `[x]` yap, kalana gerekçe yaz; gerekçesiz satır silinmez.
 - Uzun oturum bitmeden `.claude/handoff.md` yaz: görev, değişen dosyalar, koşulan testler, kararlar, `next_action`. Sonraki oturum önce bunu okur.
+- **İşçi görevi:** İstem `Kök:` ve `Görevin:` satırlarıyla geliyorsa o dosyayı oku; yalnız `Yazılacak` alanına ve rapora yaz, commit atma, sonunda yalnız durumu ve raporun tam yolunu yaz. Alan yetmiyorsa genişletme, raporda `Durum: TAKILDI` de.
 
 ## Yanıt ve Çalışma Stili
 

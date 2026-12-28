@@ -506,6 +506,12 @@ açılsınlar, depo kökündeki dosyalarda buluşurlar:
 yolu klasörü kendini git'ten dışlar. Raporlar token tutmaz; oturum, başka ajan etkinse açılışta
 bir satır, düzenleyeceği dosyayı başka ajan yazdıysa bir satır alır.
 
+Bir ajan ötekileri yönetebilir. `node core/scripts/is.js` her işi `docs/isler/<tarih>-<ad>/`
+klasöründe tutar: `yeni` klasörü ve görev dosyalarını açar, `gorev` görevi denetleyip taşıman
+için dört satırlık istem basar, `kabul` işçinin yalnız kendine verilen dosyaları yazdığına bakıp
+kabul komutunu koşar, `durum` açık görevleri listeler, `birak` birini bırakır. Onay planın
+özetine bağlıdır; plan değişirse yeniden onay gerekir.
+
 Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
 görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.
 

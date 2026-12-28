@@ -397,7 +397,7 @@ Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde 
 Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > plan teyidi"; "herkes onay verince proje inşa edilmeye başlanabilir". Kâğıtlar: [plan](isler/2026-12-28-uc-ajan-duzeni/plan.md), [araştırma](isler/2026-12-28-uc-ajan-duzeni/arastirma.md).
 
 - [x] A. Araştırma ve plan.
-- [ ] B. Onay: ikinci turda Claude, Antigravity ve Codex ONAY verdi ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)); sahip büyük oranda onayladı, limit sorusunu açtı (B2). Bitmeden kod yazılmaz.
+- [x] B. Onay: ikinci turda Claude, Antigravity ve Codex ONAY verdi ([yapım notları](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)); sahip 2026-12-28'de onayladı.
 - [x] B2. Antigravity limiti resmi yoldan okunuyor (`agy usage --json`); üç rapor: [klasör](isler/2026-12-28-antigravity-limiti/). CLI kuruldu, komut canlı çalıştı.
-- [ ] B3. Kalibrasyon ve yönetici sırası plana girdi. Antigravity onayladı, Codex kalibrasyona revizyon istedi; itirazı olduğu gibi alındı (`e65a170d0047`). Karar sahipte.
-- [ ] C. Yapım: plandaki 8. bölüm sırası. Proje iskeleti ayrı iş: [taslak](isler/2026-12-28-proje-iskeleti/plan.md).
+- [x] B3. Kalibrasyon ve yönetici sırası plana girdi. Antigravity onayladı, Codex kalibrasyona revizyon istedi; itirazı olduğu gibi alındı (`e65a170d0047`). Sahip onayladı.
+- [ ] C. Yapım: adım 1 ve 4 bitti; adım 3 canlı deneme A olarak Codex'te ([görev](isler/2026-12-28-uc-ajan-duzeni/gorev-07-codex.md)); 5 ve sürüm kaldı. Proje iskeleti ayrı iş: [taslak](isler/2026-12-28-proje-iskeleti/plan.md).
