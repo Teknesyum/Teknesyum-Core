@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.94.0
+
+- Claude, Antigravity and Codex editions carry one version and are updated together by release.js publish; the Codex adapter lives in the repository; every session leaves a report in .claude/bus/reports, bus.js status shows who did what; touch records are locked, one warning no longer hides the next, and a live agent's handoff is not overwritten
+
 ## v0.93.1
 
 - The progress bar draws only the session's own job list, so a second session in the same folder no longer shows another session's work. Job lists under long paths no longer share one progress record. On Linux and macOS a wipe under $env:TEMP asks first, as on Windows.
