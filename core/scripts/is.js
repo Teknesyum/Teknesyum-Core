@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const { read, write, safe, lang } = require('../hooks/lib.js');
 const METIN = require('../strings-is.json');
 const bus = require('../hooks/bus.js');
+const limit = require('../hooks/limit.js');
 
 const WIN = process.platform === 'win32';
 const AJANLAR = ['claude', 'codex', 'antigravity'];
@@ -192,7 +193,9 @@ function gorev(file, opt) {
   }
   const foto_ = eski ? eski.foto : foto(top);
   bus.seal(kok);
-  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : Date.now() });
+  const once = opt.readLimit(g.ajan);
+  const at = Date.now();
+  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
   return istem(g);
 }
 
@@ -242,6 +245,7 @@ function kabul(file, opt) {
   const files = [...new Set([...sonra.iyi, slash(path.relative(top, g.file))])];
   const oz = ozler(top, files);
   for (const o of aciklar(kok)) write(kayit(kok, o.gorev), { ...o, foto: { ...o.foto, oz: { ...o.foto.oz, ...oz } } });
+  if (!opt.dirty) limit.saveSample({ ...r, at: r.limitAt ?? r.at }, kok, opt.readLimit);
   return say('gecti', { O: cikti, C: 'git add -- ' + files.map((f) => '"' + f + '"').join(' ') });
 }
 
@@ -292,17 +296,18 @@ function durum(cwd) {
   }).join('\n');
 }
 
-function run(argv, cwd) {
+function run(argv, cwd, readLimit = limit.readBestEffort) {
   const bayrak = argv.filter((a) => a.startsWith('--'));
   const [cmd, a, ...rest] = argv.filter((x) => !x.startsWith('--'));
   const model = (bayrak.find((x) => x.startsWith('--model=')) || '').slice(8);
+  const effort = (bayrak.find((x) => x.startsWith('--caba=')) || '').slice(7);
   if (cmd === 'durum') return durum(cwd);
   if (!a) ret('kullanim');
   if (cmd === 'yeni') return yeni(a, rest, cwd);
   const f = path.resolve(cwd, a);
   if (cmd === 'ozet') return ozet(f) || ret('dosyaYok', { F: f });
-  if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model });
-  if (cmd === 'kabul') return kabul(f, {});
+  if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model, effort, readLimit });
+  if (cmd === 'kabul') return kabul(f, { readLimit, dirty: bayrak.includes('--kirli') });
   if (cmd === 'birak') return birak(f);
   return ret('kullanim');
 }

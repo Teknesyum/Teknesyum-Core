@@ -524,6 +524,12 @@ and prints a four-line prompt for you to carry, `kabul` checks that the worker w
 files it was given and runs the acceptance command, `durum` lists open tasks, `birak` drops
 one. An approval is tied to the plan's digest, so a changed plan needs a new one.
 
+`node core/scripts/bus.js limit` shows what is left of the 5-hour and weekly limits. Codex is
+read from its app server and Antigravity from `agy usage --json`; both cost no tokens. Claude's
+value is typed in: `bus.js limit claude 60 80`. Each accepted task adds a sample of what it
+cost, and `--boy=orta` shows the median once three clean samples exist. The table never picks
+an agent.
+
 It warns, it does not lock: Core does not hand out work, does not merge, and does not see
 files written by a shell command. Two agents that must change the same files at the same
 time should each have their own git worktree.

@@ -512,6 +512,12 @@ için dört satırlık istem basar, `kabul` işçinin yalnız kendine verilen do
 kabul komutunu koşar, `durum` açık görevleri listeler, `birak` birini bırakır. Onay planın
 özetine bağlıdır; plan değişirse yeniden onay gerekir.
 
+`node core/scripts/bus.js limit` 5 saatlik ve haftalık limitten kalanı gösterir. Codex kendi
+uygulama sunucusundan, Antigravity `agy usage --json` ile okunur; ikisi de token harcamaz.
+Claude'un değeri elle yazılır: `bus.js limit claude 60 80`. Kabul edilen her görev ne kadar
+tuttuğunu örnek olarak ekler; üç temiz örnekten sonra `--boy=orta` ortancayı gösterir. Tablo
+ajan seçmez.
+
 Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
 görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.
 

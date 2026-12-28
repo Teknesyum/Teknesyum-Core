@@ -2958,6 +2958,7 @@ function main() {
     ['state travels', testTasi],
     ['background waits', testBekle],
     ['worker tasks', testIs],
+    ['rate limits and calibration', testLimit],
   ];
   for (const [name, fn] of suites) {
     try {
@@ -2982,7 +2983,7 @@ function testIs() {
   const kok = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-is-')));
   const g = (...a) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: kok });
   const yaz = (f, s) => { fs.mkdirSync(path.dirname(path.join(kok, f)), { recursive: true }); fs.writeFileSync(path.join(kok, f), s); };
-  const dene = (...a) => { try { return { ok: true, s: is.run(a, kok) }; } catch (e) { if (!(e instanceof is.Ret)) throw e; return { ok: false, s: e.message }; } };
+  const dene = (...a) => { try { return { ok: true, s: is.run(a, kok, () => null) }; } catch (e) { if (!(e instanceof is.Ret)) throw e; return { ok: false, s: e.message }; } };
   g('init', '-q');
   yaz('.gitignore', 'gizli/\n.claude/\n');
   yaz('src/a.js', '1\n');
@@ -3110,6 +3111,149 @@ function testIs() {
   mod.handle({ hook_event_name: 'UserPromptSubmit', session_id: sid, cwd: kok, prompt: 'şimdi başka bir işe geç' });
   ok('the next ordinary prompt ends the exemption', !!dur.decide({ ...son, transcript_path: tr }));
   sweep(kok);
+}
+
+function testLimit() {
+  const limit = require(path.join(CORE, 'hooks', 'limit.js'));
+  const bus = require(path.join(CORE, 'hooks', 'bus.js'));
+  const is = require(path.join(CORE, 'scripts', 'is.js'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-limit-'));
+  const previous = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, CODEX_HOME: process.env.CODEX_HOME };
+  process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'config');
+  process.env.CODEX_HOME = path.join(dir, 'codex');
+  const now = Date.now();
+  const reset = Math.floor(now / 1000) * 1000 + 3600000;
+  const w = (remaining) => ({ remaining, reset });
+  const reading = (at, short = 87, weekly = 80) =>
+    ({ at, source: 'codex', group: 'codex', windows: { short: w(short), weekly: w(weekly) } });
+  try {
+    const result = {
+      rateLimits: { primary: { windowDurationMins: 15, usedPercent: 25, resetsAt: reset / 1000 }, secondary: null },
+      rateLimitsByLimitId: {
+        codex_other: { primary: { windowDurationMins: 10080, usedPercent: 100, resetsAt: reset / 1000 } },
+        codex: { limitId: 'codex', primary: null, secondary: { windowDurationMins: 300, usedPercent: 0, resetsAt: reset / 1000 } },
+      },
+    };
+    const codex = limit.codexReading(result, now);
+    ok('limit: Codex picks its own group and identifies a lone window by duration', codex?.windows.short?.remaining === 100 && !codex.windows.weekly);
+    const logs = path.join(process.env.CODEX_HOME, 'sessions', '2026', '12', '28');
+    fs.mkdirSync(logs, { recursive: true });
+    const log1 = path.join(logs, 'rollout-one.jsonl');
+    const log2 = path.join(logs, 'rollout-two.jsonl');
+    const snapshot = (at, id, used) => JSON.stringify({
+      timestamp: new Date(at).toISOString(), type: 'event_msg', payload: {
+        type: 'token_count', rate_limits: { limit_id: id, primary: { window_minutes: 300, used_percent: used, resets_at: reset / 1000 } },
+      },
+    });
+    fs.writeFileSync(log1, snapshot(now - 60000, 'codex', 11) + '\n' + snapshot(now, 'codex_other', 100) + '\n' + 'é'.repeat(70000));
+    const fallback = limit.readAgent('codex', () => ({ status: 1 }));
+    ok('limit: Codex fallback keeps the event date and skips other quota groups', fallback?.source === 'backup' &&
+      fallback.at === now - 60000 && fallback.windows.short?.remaining === 89);
+
+    const cli = path.join(CORE, 'scripts', 'bus.js');
+    const manual = run(process.execPath, [cli, 'limit', 'antigravity', '47.5', '71'], { cwd: dir });
+    ok('limit: manual CLI writes percentages under CLAUDE_CONFIG_DIR', manual.status === 0 &&
+      fs.existsSync(path.join(process.env.CLAUDE_CONFIG_DIR, 'teknesyum', 'limit-antigravity.json')), manual.stderr);
+    const agy = (bucket) => ({
+      status: 0, stdout: JSON.stringify({ command: { data: { groups: [
+        { buckets: [{ id: '3p-5h', remaining_fraction: 0 }] },
+        { buckets: [...bucket] },
+      ] } } }),
+    });
+    const buckets = [
+      { id: 'gemini-5h', window: '5h', remaining_fraction: 0.625, reset_time: new Date(reset).toISOString() },
+      { id: 'gemini-weekly', window: 'weekly', remaining_fraction: 1 },
+    ];
+    const live = limit.readAgent('antigravity', (_exe, args, opts) => {
+      ok('limit: agy usage runs once with the 10-second timeout', args.join(' ') === 'usage --json' && opts.timeout === 10000);
+      return agy(buckets);
+    });
+    ok('limit: agy reads both Neon windows, including an unused bucket without reset', live?.windows.short?.remaining === 62.5 &&
+      live.windows.weekly?.remaining === 100 && live.windows.weekly.reset === null);
+    for (const [kind, failure] of [
+      ['missing', { status: null, error: { code: 'ENOENT' } }],
+      ['signed out', { status: 1, stderr: 'private account name' }],
+      ['timed out', { status: null, error: { code: 'ETIMEDOUT' } }],
+      ['empty', { status: 0, stdout: '' }],
+      ['wrong group', agy(buckets.slice(0, 1))],
+    ]) {
+      const value = limit.readAgent('antigravity', () => failure);
+      ok('limit: agy ' + kind + ' uses the manual value', value?.source === 'manual' && value.windows.short?.remaining === 47.5);
+    }
+    const without = run(process.execPath, [cli, 'limit', 'antigravity', 'yok'], { cwd: dir });
+    ok('limit: yok clears a manual entry', without.status === 0 && !limit.readAgent('antigravity', () => ({}))?.windows.short);
+    ok('limit: invalid percentages are rejected', !!limit.command(['claude', '101']).error);
+    const manualReset = limit.command(['claude', '39'], undefined, undefined, { short: new Date(reset).toISOString() });
+    ok('limit: a manually supplied reset is available to calibration', !manualReset.error &&
+      limit.readAgent('claude').windows.short.reset === reset);
+
+    const later = now + 60000;
+    const task = { ajan: 'codex', boy: 'orta', at: now, limit: reading(now) };
+    const clean = (after, overlap = () => false) => limit.sample(task, after, later, overlap);
+    ok('limit: zero difference yields no sample', clean(reading(later)) === null);
+    ok('limit: overlap in presence yields no sample', (() => {
+      bus.ping(dir, 'codex', 's1', now);
+      bus.ping(dir, 'codex', 's2', later);
+      const row = clean(reading(later, 83), () => limit.overlapping('codex', dir, now, later));
+      bus.leave(dir, 'codex', 's1');
+      bus.leave(dir, 'codex', 's2');
+      return row === null;
+    })());
+    fs.writeFileSync(log2, '');
+    fs.utimesSync(log1, new Date(now + 1000), new Date(now + 1000));
+    fs.utimesSync(log2, new Date(now + 2000), new Date(now + 2000));
+    ok('limit: concurrent Codex session files also exclude a sample',
+      clean(reading(later, 83), () => limit.overlapping('codex', dir, now, later)) === null);
+    ok('limit: model group changes yield no sample', clean({ ...reading(later, 83), group: 'different' }) === null);
+    const rolled = reading(later, 83, 79);
+    rolled.windows.short.reset += 3600000;
+    const cleanWeekly = clean(rolled);
+    ok('limit: a reset discards only the affected window', cleanWeekly?.points.weekly === 1 && !('short' in cleanWeekly.points));
+
+    const rows = [1, 7, 3].map((delta, i) => ({ ...clean(reading(later, 87 - delta)), at: later + i }));
+    const recent = Array.from({ length: 11 }, (_, i) => ({ ...rows[0], at: later + i, points: { short: i + 1 } }));
+    ok('limit: at least three comparable samples and only the latest ten enter the median',
+      limit.estimates(rows.slice(0, 2), 'codex', 'orta', 'short') === null &&
+      limit.estimates([...rows, { ...rows[0], model: 'other', points: { short: 100 } }], 'codex', 'orta', 'short') === 3 &&
+      limit.estimates(recent, 'codex', 'orta', 'short') === 6.5);
+    const stale = { claude: { ...reading(now - 5 * 3600000 - 1), source: 'manual' }, codex, antigravity: live };
+    const table = limit.table(stale, 'orta', rows, Math.max(now, live?.at || 0));
+    const unknown = /unknown|bilinmiyor/;
+    const unmeasured = /unmeasured|ölçülmedi/;
+    const lines = table.split('\n');
+    ok('limit: stale or missing readings display unknown with the other window intact',
+      unknown.test(lines[1]) && unknown.test(lines[2]) && unknown.test(lines[4]) && lines[3].includes('100%'));
+    ok('limit: one measured window is shown independently and does not rank the agent',
+      lines[3].trimEnd().endsWith('  3') && unmeasured.test(lines[4]) &&
+      !unmeasured.test(lines[3]) && lines[1].startsWith('claude') && lines[3].startsWith('codex'));
+
+    const kok = fs.realpathSync.native(dir);
+    const git = (...args) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: kok });
+    git('init', '-q');
+    fs.writeFileSync(path.join(kok, '.gitignore'), '/config/\n/codex/\n');
+    git('add', '.gitignore');
+    git('commit', '-qm', 'base');
+    const taskFile = path.join(kok, 'gorev-01-codex.md');
+    const report = path.join(kok, 'rapor.md');
+    fs.writeFileSync(taskFile, ['Kök: ' + kok, 'Plan: yok', 'Taban: HEAD', 'Yazılacak: file.js',
+      'Kabul: node -e "0"', 'Boy: orta', 'Rapor: ' + report].join('\n'));
+    let calls = 0;
+    const fake = () => reading(Date.now(), 87 - 4 * calls++);
+    fs.utimesSync(log1, new Date(now - 3600000), new Date(now - 3600000));
+    fs.utimesSync(log2, new Date(now - 3600000), new Date(now - 3600000));
+    is.run(['gorev', taskFile], kok, fake);
+    fs.writeFileSync(report, 'Durum: BİTTİ\n');
+    is.run(['kabul', taskFile], kok, fake);
+    const saved = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, 'teknesyum', 'limit-samples.jsonl'), 'utf8'));
+    ok('limit: task issue and successful acceptance persist the worker delta', calls === 2 && saved.agent === 'codex' &&
+      saved.model === '6.2 Sol' && saved.effort === 'medium' && saved.size === 'orta' && saved.points.short === 4);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    sweep(dir);
+  }
 }
 
 main();

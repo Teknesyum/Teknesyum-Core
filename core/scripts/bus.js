@@ -28,7 +28,19 @@ const cwd = flag('cwd', process.cwd());
 const host = flag('host', 'codex');
 const session = flag('session', 'codex');
 
-if (cmd === 'ping') {
+if (cmd === 'limit') {
+  const limit = require('../hooks/limit.js');
+  const result = limit.command(pos.slice(1), flag('boy', argv.includes('--boy') ? '' : undefined), undefined, {
+    short: flag('5h-reset', argv.includes('--5h-reset') ? '' : undefined),
+    weekly: flag('weekly-reset', argv.includes('--weekly-reset') ? '' : undefined),
+  });
+  if (result.error) {
+    process.stderr.write(result.error + '\n');
+    process.exitCode = 1;
+  } else {
+    process.stdout.write(result.text + '\n');
+  }
+} else if (cmd === 'ping') {
   bus.ping(cwd, host, session);
 } else if (cmd === 'leave') {
   bus.leave(cwd, host, session);
@@ -66,6 +78,6 @@ if (cmd === 'ping') {
   out.push(...(reps.length ? reps.map((r) => '  ' + r.file + ' · ' + dk(r.at)) : ['  yok']));
   process.stdout.write(out.join('\n') + '\n');
 } else {
-  process.stderr.write('usage: bus.js <ping|touch <file>|check [file]|status|leave> [--cwd dir] [--host name] [--session id]\n');
+  process.stderr.write('usage: bus.js <ping|touch <file>|check [file]|status|leave|limit> [--cwd dir] [--host name] [--session id]\n');
   process.exit(1);
 }
