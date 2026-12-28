@@ -391,3 +391,11 @@ Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde 
 - [x] E. Oturum raporu `.claude/bus/reports/`, `bus.js status`. Bağlama giren tek ek, yalnız eş-ajan etkinken açılıştaki tek satır.
 - [x] F. Dosya kilidi yapılmadı: çöken oturum kilidi açık bırakır; Claude'un Edit'i ve Codex'in `apply_patch`'i değişmiş dosyada zaten durur. Aynı dosyada eşzamanlı iş için worktree.
 - [ ] G. Üç istemciyle canlı ortak oturum: sahibin yeniden başlatması ve Codex'te kanca onayı gerekir.
+
+## AI. Üç Ajanlı Çalışma Düzeni (2026-12-28)
+
+Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > plan teyidi"; "herkes onay verince proje inşa edilmeye başlanabilir". Kâğıtlar: [plan](isler/2026-12-28-uc-ajan-duzeni/plan.md), [araştırma](isler/2026-12-28-uc-ajan-duzeni/arastirma.md).
+
+- [x] A. Araştırma ve plan.
+- [ ] B. Onay: Antigravity, Codex, sonra sahip. Bitmeden kod yazılmaz.
+- [ ] C. Yapım: plandaki 8. bölüm sırası.
