@@ -175,7 +175,7 @@ function antigravity(ev, raw) {
     if (prompt && prompt !== st.prompt) {
       const out = load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt });
       ctx = [ctx, context(out)].filter(Boolean).join('\n\n');
-      try { load('agy-ad').apply(session, title(out)); } catch {}
+      try { ctx = [ctx, load('agy-ad').apply(session, title(out), /[\\/]antigravity[\\/]/.test(base.transcript_path))].filter(Boolean).join('\n\n'); } catch {}
     }
     lib.write(pend, { prompt: prompt || st.prompt || '' });
     return steps(ctx);

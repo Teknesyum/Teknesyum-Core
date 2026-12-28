@@ -533,7 +533,10 @@ report, with the number of samples. The table never picks an agent.
 
 Each app has its own `--- <Project> T0` seat, and a worker session takes its task's name,
 `--- <Job> G01`. Claude and Codex apply the name themselves; a title set by hand stays.
-Antigravity gives hooks no way to rename a conversation, so there the name is not applied.
+In Antigravity the hook sets the name through the app's own local address when it receives one.
+When it does not, the desktop app's agent is asked once per name to run one short command; the
+CLI is never asked. Codex runs no hook until you trust it under Settings > Hooks, and
+`bus.js limit` says so while Core's hooks are waiting.
 
 It warns, it does not lock: Core does not hand out work, does not merge, and does not see
 files written by a shell command. Two agents that must change the same files at the same

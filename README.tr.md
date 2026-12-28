@@ -520,8 +520,11 @@ tablo her ajanın o boydaki işi kaç dakikada bitirdiğini de ölçüm sayısı
 aldığı andan kabul edilen raporuna kadardır. Tablo ajan seçmez.
 
 Her uygulamanın kendi `--- <Proje> T0` yeri vardır; işçi oturumu görevinin adını alır:
-`--- <İş> G01`. Claude ve Codex adı kendisi koyar, elle verilen ad kalır. Antigravity
-kancalara konuşmanın adını değiştirme yolu vermez, orada ad uygulanmaz.
+`--- <İş> G01`. Claude ve Codex adı kendisi koyar, elle verilen ad kalır. Antigravity'de
+kanca, uygulama ona kendi yerel adresini verirse adı oradan koyar. Vermezse masaüstü
+uygulamasındaki ajandan ad başına bir kez kısa bir komut istenir; CLI'den istenmez. Codex,
+Ayarlar > Hooks altında güven verilene kadar hiçbir kancayı çalıştırmaz; Core'un kancaları
+beklerken `bus.js limit` bunu söyler.
 
 Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
 görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.

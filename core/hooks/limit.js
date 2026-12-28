@@ -62,6 +62,12 @@ function codexReading(result, at) {
   } : null;
 }
 
+function untrusted(result) {
+  const ours = (Array.isArray(result?.data) ? result.data : []).flatMap((d) => d?.hooks || [])
+    .filter((h) => /^teknesyum-core-codex@/.test(h?.pluginId || ''));
+  return ours.some((h) => h.enabled === false || !['trusted', 'managed'].includes(h.trustStatus));
+}
+
 function codexExecutables() {
   if (!WIN) return ['codex'];
   const root = process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'OpenAI', 'Codex', 'bin');
@@ -88,7 +94,9 @@ function codexRequest(exe) {
       child.kill();
       resolve(result);
     };
-    const timer = setTimeout(() => finish({}), TIMEOUT);
+    let limits;
+    let hooks;
+    const timer = setTimeout(() => finish({ result: limits?.result }), TIMEOUT);
     const send = (message) => child.stdin.write(JSON.stringify(message) + '\n');
     child.on('error', (error) => finish({ missing: error.code === 'ENOENT' }));
     child.on('close', () => finish({}));
@@ -99,8 +107,11 @@ function codexRequest(exe) {
         if (!message.result) return finish({});
         send({ method: 'initialized' });
         send({ id: 2, method: 'account/rateLimits/read' });
+        send({ id: 3, method: 'hooks/list', params: { cwds: [process.cwd()] } });
       }
-      if (message?.id === 2) finish({ result: message.result });
+      if (message?.id === 2) limits = message;
+      if (message?.id === 3) hooks = message;
+      if (limits && hooks) finish({ result: limits.result, untrusted: untrusted(hooks.result) });
     });
     child.on('spawn', () => send({
       id: 1, method: 'initialize', params: { clientInfo: { name: 'teknesyum', version: '1' } },
@@ -110,8 +121,10 @@ function codexRequest(exe) {
 
 async function liveCodex() {
   for (const exe of codexExecutables()) {
-    const { missing, result } = await codexRequest(exe);
-    if (!missing) return codexReading(result, Date.now());
+    const { missing, result, untrusted: closed } = await codexRequest(exe);
+    if (missing) continue;
+    const reading = codexReading(result, Date.now());
+    return reading && closed ? { ...reading, untrusted: true } : reading;
   }
   return null;
 }
@@ -384,11 +397,11 @@ function command(args, size, readLimit = readBestEffort, resets = {}) {
       (size !== undefined && !Object.hasOwn(SIZES, size))) return { error: say('usage') };
   const readings = Object.fromEntries(AGENTS.map((agent) => [agent, readLimit(agent)]));
   const rows = size ? Array.from(reverseLines(sampleFile()), json) : [];
-  return { text: table(readings, size, rows, Date.now()) };
+  return { text: table(readings, size, rows, Date.now()) + (readings.codex?.untrusted ? '\n\n' + say('untrusted') : '') };
 }
 
 if (require.main === module) {
   liveCodex().then((result) => process.stdout.write(JSON.stringify(result))).catch(() => { process.exitCode = 1; });
 }
 
-module.exports = { command, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, sample, estimates, overlapping, table };
+module.exports = { command, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };

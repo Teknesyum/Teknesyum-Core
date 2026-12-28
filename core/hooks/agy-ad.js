@@ -45,17 +45,29 @@ function child(session, title, applied) {
   return String(r.stdout || '').trim() || 'hata';
 }
 
-function apply(session, generated, run = child) {
+function ask(session) {
+  const s = require('../strings-agy.json').ask;
+  return (s[lib.lang()] || s.en).replace('%F', () => __filename.replace(/\\/g, '/')).replace('%S', () => session);
+}
+
+function apply(session, generated, app = false, run = child) {
   const file = lib.stateFile('baslik-agy-' + lib.safe(session));
   const st = lib.read(file) || {};
   const title = generated || st.title;
-  if (!title || (title === st.applied) || st.sonuc === 'elle') return;
+  if (!title || (title === st.applied) || st.sonuc === 'elle') return '';
   const sonuc = run(session, title, st.applied);
-  lib.write(file, { title, applied: sonuc === 'oldu' ? title : st.applied, sonuc });
+  const soru = app && sonuc === 'ortam-yok' && st.soruldu !== title && /^[\w-]+$/.test(session);
+  lib.write(file, { title, applied: sonuc === 'oldu' ? title : st.applied, sonuc, soruldu: soru ? title : st.soruldu });
+  return soru ? ask(session) : '';
 }
 
 if (require.main === module) {
-  setTimeout(() => process.exit(0), TIMEOUT);
+  const own = process.argv[2] === '--session';
+  if (!own) setTimeout(() => process.exit(0), TIMEOUT);
+  if (own) {
+    apply(String(process.argv[3] || ''), '');
+    process.exit(0);
+  }
   rename(...process.argv.slice(2)).then((s) => { process.stdout.write(s, () => process.exit(0)); }, () => process.exit(0));
 }
 

@@ -2,6 +2,7 @@
   "usage": {"en":"Usage: bus.js limit [--boy=küçük|orta|büyük] or bus.js limit <claude|codex|antigravity> <5-hour remaining %> [weekly remaining %] or <agent> yok. Optional reset times: --5h-reset=<ISO time with offset> and --weekly-reset=<ISO time with offset>.","tr":"Kullanım: bus.js limit [--boy=küçük|orta|büyük] veya bus.js limit <claude|codex|antigravity> <5 saatlik kalan %> [haftalık kalan %] veya <ajan> yok. İsteğe bağlı sıfırlanma saatleri: --5h-reset=<saat dilimli ISO saat> ve --weekly-reset=<saat dilimli ISO saat>."},
   "saved": {"en":"Limit recorded for %A.","tr":"%A limiti kaydedildi."},
   "saveFailed": {"en":"Could not record the limit.","tr":"Limit kaydedilemedi."},
+  "untrusted": {"en":"Codex runs none of the Core hooks: they wait for the owner's trust under Settings > Hooks. Until then Codex gets no session name, no timing and no gates. Tell the owner.","tr":"Codex, Core kancalarının hiçbirini çalıştırmıyor: Ayarlar > Hooks altında sahibin güven onayını bekliyorlar. O zamana kadar Codex'te oturum adı, süre ölçümü ve kapılar yok. Sahibe söyle."},
   "agent": {"en":"Agent","tr":"Ajan"},
   "window": {"en":"Window","tr":"Pencere"},
   "short": {"en":"5 hours","tr":"5 saat"},

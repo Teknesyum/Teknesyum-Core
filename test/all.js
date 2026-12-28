@@ -3165,6 +3165,8 @@ function testLimit() {
     };
     const codex = limit.codexReading(result, now);
     ok('limit: Codex picks its own group and identifies a lone window by duration', codex?.windows.short?.remaining === 100 && !codex.windows.weekly);
+    const kanca = (trustStatus, pluginId = 'teknesyum-core-codex@teknesyum-local') => limit.untrusted({ data: [{ hooks: [{ pluginId, enabled: true, trustStatus }] }] });
+    ok('limit: untrusted Core hooks in Codex are noticed', kanca('untrusted') && kanca('modified') && !kanca('trusted') && !kanca('managed') && !kanca('untrusted', 'baska@x') && !limit.untrusted(undefined));
     const logs = path.join(process.env.CODEX_HOME, 'sessions', '2026', '12', '28');
     fs.mkdirSync(logs, { recursive: true });
     const log1 = path.join(logs, 'rollout-one.jsonl');
