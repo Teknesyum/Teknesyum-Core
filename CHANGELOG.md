@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.94.2
+
+- A manager session named with a word after T0 keeps its seat, so a second session is no longer named T0
+
 ## v0.94.1
 
 - Updating the Antigravity and Codex editions works while the host holds their folder open
