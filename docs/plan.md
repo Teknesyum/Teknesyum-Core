@@ -386,7 +386,7 @@ Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde 
 
 - [x] A. Codex uyarlayıcısı depoda: `adapters/codex/`; `setup.js --host codex` pazar klasörünü yazar, öteki eklentilere dokunmaz. `transcript.js` Core'a girdi, Codex'in elle değiştirilmiş `core/` kopyası kalktı.
 - [x] B. Antigravity kendi `core/` kopyasıyla koşar; önceden kancalar deponun çalışma ağacını gösteriyordu, sürüm numarası gerçeği söylemiyordu.
-- [x] C. `release.js publish` üç sürümü birlikte taşır; `release.js sync` tek başına koşar.
+- [x] C. `release.js publish` üç sürümü birlikte taşır; `release.js sync` tek başına koşar. Kopya yerinde yazılır: Antigravity klasörü açık tutunca yeniden adlandırma EPERM veriyordu (0.94.1).
 - [x] D. Açıklar: dokunuş kaydı kilitli; imleç dosya başına (bir uyarı ötekini yutmaz); veri yolu depo kökünde; devir notu damgalı, etkin ajanın notu ezilmez.
 - [x] E. Oturum raporu `.claude/bus/reports/`, `bus.js status`. Bağlama giren tek ek, yalnız eş-ajan etkinken açılıştaki tek satır.
 - [x] F. Dosya kilidi yapılmadı: çöken oturum kilidi açık bırakır; Claude'un Edit'i ve Codex'in `apply_patch`'i değişmiş dosyada zaten durur. Aynı dosyada eşzamanlı iş için worktree.

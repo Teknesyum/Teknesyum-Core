@@ -182,7 +182,7 @@ function others() {
     if (!have[host]) continue;
     const r = spawnSync(process.execPath, [setup, '--host', host], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
     if (r.status !== 0) {
-      out.push('The ' + host + ' edition did not update: ' + String(r.stderr || '').trim().split('\n').pop());
+      out.push('The ' + host + ' edition did not update: ' + (/^\w*Error.*$/m.exec(String(r.stderr || '')) || [String(r.stderr || r.error || '').trim()])[0]);
       continue;
     }
     let tail = '';

@@ -258,12 +258,19 @@ function version() {
 }
 
 function copyCore(dir) {
+  const from = pluginDir();
   const to = path.join(dir, 'core');
-  const next = path.join(dir, 'core.new');
-  fs.rmSync(next, { recursive: true, force: true });
-  fs.cpSync(pluginDir(), next, { recursive: true });
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.renameSync(next, to);
+  fs.cpSync(from, to, { recursive: true, force: true });
+  const stale = (d) => {
+    for (const e of fs.readdirSync(path.join(to, d), { withFileTypes: true })) {
+      const rel = path.join(d, e.name);
+      if (!fs.existsSync(path.join(from, rel))) {
+        try { fs.rmSync(path.join(to, rel), { recursive: true, force: true }); } catch {}
+      } else if (e.isDirectory()) stale(rel);
+    }
+  };
+  stale('');
+  try { fs.rmSync(path.join(dir, 'core.new'), { recursive: true, force: true }); } catch {}
   return to;
 }
 

@@ -1657,6 +1657,9 @@ function testThreeHosts() {
     fs.writeFileSync(path.join(cwd, 'src', 'a.js'), 'a\n');
     const ag = setup.wireHost('antigravity', hh);
     const cx = setup.wireHost('codex', hh);
+    fs.writeFileSync(path.join(ag, 'core', 'hooks', 'eski.js'), '');
+    setup.wireHost('antigravity', hh);
+    ok('an update drops files core no longer has', fs.existsSync(path.join(ag, 'core', 'hooks', 'host.js')) && !fs.existsSync(path.join(ag, 'core', 'hooks', 'eski.js')));
     const market = path.join(hh, '.codex', 'teknesyum-marketplace', '.agents', 'plugins', 'marketplace.json');
     const m = JSON.parse(fs.readFileSync(market, 'utf8'));
     m.plugins.push({ name: 'baska' });
