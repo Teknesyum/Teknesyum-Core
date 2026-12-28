@@ -44,13 +44,28 @@ if (cmd === 'ping') {
     const msg = bus.checkFile(cwd, host, session, file);
     if (msg) out.push(msg);
   } else {
-    const list = bus.peers(cwd, host, session);
-    if (list.length) out.push('Aktif eş-ajan: ' + [...new Set(list.map((p) => p.host))].join(', '));
+    const line = bus.peerLine(cwd, host, session);
+    if (line) out.push(line);
     const diff = bus.checkSince(cwd, host, session);
     if (diff) out.push(diff);
   }
   if (out.length) process.stdout.write(out.join('\n') + '\n');
+} else if (cmd === 'status') {
+  const rapor = require('../hooks/rapor.js');
+  const dk = (ts) => Math.max(0, Math.round((Date.now() - ts) / 60000)) + ' dk önce';
+  const live = bus.peers(cwd, '', '');
+  const last = new Map();
+  for (const r of bus.readTouches(cwd)) last.set(r.file, r);
+  const out = ['Etkin oturumlar:'];
+  out.push(...(live.length ? live.map((p) => '  ' + p.host + ' ' + p.session + ' · ' + dk(p.ts)) : ['  yok']));
+  out.push('Son dokunuşlar:');
+  const rows = [...last.values()].sort((a, b) => b.ts - a.ts).slice(0, 10);
+  out.push(...(rows.length ? rows.map((r) => '  ' + r.file + ' · ' + r.host + ' · ' + dk(r.ts)) : ['  yok']));
+  out.push('Raporlar (.claude/bus/reports/):');
+  const reps = rapor.list(cwd).slice(0, 10);
+  out.push(...(reps.length ? reps.map((r) => '  ' + r.file + ' · ' + dk(r.at)) : ['  yok']));
+  process.stdout.write(out.join('\n') + '\n');
 } else {
-  process.stderr.write('usage: bus.js <ping|touch <file>|check [file]|leave> [--cwd dir] [--host name] [--session id]\n');
+  process.stderr.write('usage: bus.js <ping|touch <file>|check [file]|status|leave> [--cwd dir] [--host name] [--session id]\n');
   process.exit(1);
 }

@@ -379,3 +379,15 @@ Sahip: "antigravity de de çalışmasını istiyorum core un"; "telif iznine sah
 - [x] A. Çubuk yalnız oturumun kendi listesini çizer: `jobs-<sid8>.md` ya da `jobs-owner` kaydı bu oturumu gösteriyorsa `jobs.md`. Dosyayı yazan oturum sahip olur; sahipsiz liste çizilmez.
 - [x] B. Çubuk durum dosyasının adı 80 harfte kesiliyordu, uzun yolda iki liste aynı dosyaya düşüyordu (macOS testi); ad artık karma.
 - [x] C. Linux/macOS: `$env:TEMP\x` ayracı çevrilmiyordu. Windows: test CRLF çıkışta host.js bloğunu bulamıyordu.
+
+## AH. Üç Sürüm Tek Numara, Ortak İskelet (2026-12-28)
+
+Sahip: "3 sürümün de paralel versiyon çıkarmasını istiyorum"; "kim nerde ne yapmış raporunu nereye koyacak vs herşeyimizi core sağlamalı güvenli bir iskelet kuruyor muyuz".
+
+- [x] A. Codex uyarlayıcısı depoda: `adapters/codex/`; `setup.js --host codex` pazar klasörünü yazar, öteki eklentilere dokunmaz. `transcript.js` Core'a girdi, Codex'in elle değiştirilmiş `core/` kopyası kalktı.
+- [x] B. Antigravity kendi `core/` kopyasıyla koşar; önceden kancalar deponun çalışma ağacını gösteriyordu, sürüm numarası gerçeği söylemiyordu.
+- [x] C. `release.js publish` üç sürümü birlikte taşır; `release.js sync` tek başına koşar.
+- [x] D. Açıklar: dokunuş kaydı kilitli; imleç dosya başına (bir uyarı ötekini yutmaz); veri yolu depo kökünde; devir notu damgalı, etkin ajanın notu ezilmez.
+- [x] E. Oturum raporu `.claude/bus/reports/`, `bus.js status`. Bağlama giren tek ek, yalnız eş-ajan etkinken açılıştaki tek satır.
+- [x] F. Dosya kilidi yapılmadı: çöken oturum kilidi açık bırakır; Claude'un Edit'i ve Codex'in `apply_patch`'i değişmiş dosyada zaten durur. Aynı dosyada eşzamanlı iş için worktree.
+- [ ] G. Üç istemciyle canlı ortak oturum: sahibin yeniden başlatması ve Codex'te kanca onayı gerekir.

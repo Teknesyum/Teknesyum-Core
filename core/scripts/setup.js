@@ -253,6 +253,74 @@ function hostFile(p) {
   return s;
 }
 
+function version() {
+  return JSON.parse(fs.readFileSync(path.join(pluginDir(), '.claude-plugin', 'plugin.json'), 'utf8')).version;
+}
+
+function copyCore(dir) {
+  const to = path.join(dir, 'core');
+  const next = path.join(dir, 'core.new');
+  fs.rmSync(next, { recursive: true, force: true });
+  fs.cpSync(pluginDir(), next, { recursive: true });
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.renameSync(next, to);
+  return to;
+}
+
+function wireCodex(home, remove) {
+  const market = path.join(home, '.codex', 'teknesyum-marketplace');
+  const dir = path.join(market, 'teknesyum-core-codex');
+  const src = path.join(pluginDir(), '..', 'adapters', 'codex');
+  const list = path.join(market, '.agents', 'plugins', 'marketplace.json');
+  if (!remove && !fs.existsSync(src)) throw new Error('adapters/codex is not here; run setup.js from a clone of Teknesyum-Core. Nothing was written.');
+  const m = hostFile(list);
+  const rest = (Array.isArray(m.plugins) ? m.plugins : []).filter((p) => p && p.name !== 'teknesyum-core-codex');
+  if (remove) fs.rmSync(dir, { recursive: true, force: true });
+  else {
+    fs.mkdirSync(path.join(dir, '.codex-plugin'), { recursive: true });
+    for (const part of ['hooks', 'skills']) {
+      fs.rmSync(path.join(dir, part), { recursive: true, force: true });
+      fs.cpSync(path.join(src, part), path.join(dir, part), { recursive: true });
+    }
+    copyCore(dir);
+    const lic = path.join(pluginDir(), '..', 'LICENSE');
+    if (fs.existsSync(lic)) fs.copyFileSync(lic, path.join(dir, 'LICENSE'));
+    fs.writeFileSync(path.join(dir, '.codex-plugin', 'plugin.json'), JSON.stringify({
+      name: 'teknesyum-core-codex',
+      version: version(),
+      description: 'İş defteri, dosya sayımı, test kanıtı ve oturum devri.',
+      author: { name: 'Teknesyum' },
+      license: 'AGPL-3.0-or-later',
+      homepage: 'https://github.com/Teknesyum/Teknesyum-Core',
+      skills: './skills/',
+      interface: {
+        displayName: 'Teknesyum Core - Codex',
+        shortDescription: 'İş defteri, dosya sayımı, test kanıtı ve oturum devri.',
+        category: 'Developer Tools',
+      },
+    }, null, 2) + '\n', 'utf8');
+    rest.unshift({
+      name: 'teknesyum-core-codex',
+      source: { source: 'local', path: './teknesyum-core-codex' },
+      policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
+      category: 'Developer Tools',
+    });
+  }
+  fs.mkdirSync(path.dirname(list), { recursive: true });
+  fs.writeFileSync(list, JSON.stringify({ name: 'teknesyum-local', interface: { displayName: 'Teknesyum' }, ...m, plugins: rest }, null, 2) + '\n', 'utf8');
+  return dir.replace(/\\/g, '/');
+}
+
+function editions(home) {
+  const v = version();
+  const at = (f) => (read(f) || {}).version || null;
+  return {
+    version: v,
+    antigravity: at(path.join(home, '.gemini', 'config', 'plugins', 'teknesyum-core-ag', 'plugin.json')),
+    codex: at(path.join(home, '.codex', 'teknesyum-marketplace', 'teknesyum-core-codex', '.codex-plugin', 'plugin.json')),
+  };
+}
+
 function wireAntigravity(home, remove) {
   const pluginsDir = path.join(home, '.gemini', 'config', 'plugins');
   const dir = path.join(pluginsDir, 'teknesyum-core-ag');
@@ -263,7 +331,7 @@ function wireAntigravity(home, remove) {
     fs.rmSync(dir, { recursive: true, force: true });
     return dir.replace(/\\/g, '/');
   }
-  const script = path.join(pluginDir(), 'hooks', 'host.js').replace(/\\/g, '/');
+  const script = path.join(copyCore(dir), 'hooks', 'host.js').replace(/\\/g, '/');
   const cmd = (ev) => ({ type: 'command', command: 'node "' + script + '" antigravity ' + ev, timeout: 10 });
   const hooks = {
     'teknesyum-core-ag': {
@@ -275,13 +343,9 @@ function wireAntigravity(home, remove) {
     },
   };
   fs.mkdirSync(path.join(dir, 'rules'), { recursive: true });
-  let version = '0.0.0';
-  try {
-    version = JSON.parse(fs.readFileSync(path.join(pluginDir(), '.claude-plugin', 'plugin.json'), 'utf8')).version || version;
-  } catch {}
   fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({
     name: 'teknesyum-core-ag',
-    version,
+    version: version(),
     author: 'Teknesyum',
     description: 'Teknesyum Core for Antigravity (hooks, gates, and response style)',
     repository: 'https://github.com/Teknesyum/Teknesyum-Core',
@@ -301,8 +365,9 @@ function wireAntigravity(home, remove) {
 
 function wireHost(host, home, remove) {
   if (host === 'antigravity') return wireAntigravity(home, remove);
+  if (host === 'codex') return wireCodex(home, remove);
   const spec = HOSTS[host];
-  if (!spec) throw new Error('unknown host: ' + host + ' (cursor, gemini or antigravity)');
+  if (!spec) throw new Error('unknown host: ' + host + ' (cursor, gemini, antigravity or codex)');
   const script = path.join(pluginDir(), 'hooks', 'host.js').replace(/\\/g, '/');
   const mine = (c) => new RegExp('host\\.js"?\\s+' + host + '\\s').test(String(c || ''));
   const cmd = (ev) => 'node "' + script + '" ' + host + ' ' + ev;
@@ -407,7 +472,11 @@ function main() {
     const host = String(flag('host')).toLowerCase();
     const p = wireHost(host, os.homedir(), has('remove'));
     const cached = /[\\/]plugins[\\/]cache[\\/]/.test(pluginDir());
-    process.stdout.write((has('remove') ? 'Teknesyum Core hooks removed from ' : 'Teknesyum Core hooks wired into ') + p + '\n' + (has('remove') ? '' : 'Restart ' + host + ' to load them.\n') + (cached && !has('remove') ? 'This path is the plugin cache and moves when the plugin updates; run this again after an update, or wire from a clone.\n' : ''));
+    process.stdout.write((has('remove') ? 'Teknesyum Core hooks removed from ' : 'Teknesyum Core hooks wired into ') + p + '\n' + (has('remove') ? '' : 'Restart ' + host + ' to load them.\n') + (cached && !has('remove') && host !== 'antigravity' ? 'This path is the plugin cache and moves when the plugin updates; run this again after an update, or wire from a clone.\n' : ''));
+    return;
+  }
+  if (has('editions')) {
+    process.stdout.write(JSON.stringify(editions(os.homedir()), null, 2) + '\n');
     return;
   }
   if (has('check')) {
@@ -437,4 +506,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { inspect, apply, wireHost, HOSTS, QUESTIONS, wireProjectScope, suggestScope, unsafeScope, repoRoot };
+module.exports = { inspect, apply, wireHost, editions, HOSTS, QUESTIONS, wireProjectScope, suggestScope, unsafeScope, repoRoot };

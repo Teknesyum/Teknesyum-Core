@@ -159,7 +159,40 @@ function publish() {
   const u = gh(['release', 'upload', tag, '--clobber'].concat(files.map((f) => path.join(dir, f))));
   if (!u.ok) return say(['gh release upload failed:', u.err], 1);
   fs.rmSync(dir, { recursive: true, force: true });
-  return say([tag + ' is published with ' + files.join(', ') + '.', install()]);
+  return say([tag + ' is published with ' + files.join(', ') + '.', install(), ...others()]);
+}
+
+function codexBin() {
+  if (process.platform !== 'win32') return 'codex';
+  const base = path.join(process.env.LOCALAPPDATA || '', 'OpenAI', 'Codex', 'bin');
+  try {
+    const hit = fs.readdirSync(base).map((d) => path.join(base, d, 'codex.exe')).filter((f) => fs.existsSync(f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    return hit[0] || 'codex';
+  } catch {
+    return 'codex';
+  }
+}
+
+function others() {
+  if (argv.includes('--no-install')) return [];
+  const setup = path.join(ROOT, 'core', 'scripts', 'setup.js');
+  const have = require(setup).editions(os.homedir());
+  const out = [];
+  for (const host of ['antigravity', 'codex']) {
+    if (!have[host]) continue;
+    const r = spawnSync(process.execPath, [setup, '--host', host], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    if (r.status !== 0) {
+      out.push('The ' + host + ' edition did not update: ' + String(r.stderr || '').trim().split('\n').pop());
+      continue;
+    }
+    let tail = '';
+    if (host === 'codex') {
+      const c = spawnSync(codexBin(), ['plugin', 'add', 'teknesyum-core-codex@teknesyum-local'], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+      if (c.error || c.status !== 0) tail = ' in its marketplace folder, but Codex did not reinstall it; run: codex plugin add teknesyum-core-codex@teknesyum-local';
+    }
+    out.push('The ' + host + ' edition is on ' + require(setup).editions(os.homedir())[host] + tail + '; restart it to load.');
+  }
+  return out;
 }
 
 function install() {
@@ -303,6 +336,7 @@ function main() {
   if (cmd === 'note') return note();
   if (cmd === 'cut') return cut();
   if (cmd === 'publish') return publish();
+  if (cmd === 'sync') return say(others().concat(['Core is v' + current() + '.']));
   if (cmd === 'status' || !cmd) return status();
   return say([
     'release.js - the version is decided by notes, not by memory',
@@ -312,6 +346,7 @@ function main() {
     '  status              what the next version would be and why',
     '  cut [--dry]         stamp both manifests, the install lines and the changelog,',
     '                      then commit and tag',
+    '  sync                bring the installed Antigravity and Codex editions to this version',
     '  publish [--version X.Y.Z]',
     '                      create the GitHub release titled vX.Y.Z from the changelog,',
     '                      upload install.ps1, install.sh and their .sha256 files',

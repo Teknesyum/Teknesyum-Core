@@ -234,8 +234,8 @@ function opening(j, cwd) {
     const bus = require('./bus.js');
     const host = j._host || 'claude';
     bus.ping(cwd, host, j.session_id || 'none');
-    const ps = bus.peers(cwd, host, j.session_id || 'none');
-    if (ps.length) lines.push('Aktif eş-ajan: ' + [...new Set(ps.map((p) => p.host))].join(', '));
+    const es = bus.peerLine(cwd, host, j.session_id || 'none');
+    if (es) lines.push(es);
   } catch {}
   const eski = BANNER + t('banner.start').split('%V')[0];
   const son = t('banner.start').split('%V')[1];
@@ -290,6 +290,7 @@ function handle(j) {
   }
   const st = read(f) || fresh(j);
   if (j.cwd) st.cwd = j.cwd;
+  st.host = j._host || 'claude';
   if (j.transcript_path) st.transcript = j.transcript_path;
   let out = '';
   if (ev === 'PostToolUse') {
@@ -319,6 +320,10 @@ function handle(j) {
     if (SHELLS.test(j.tool_name)) onShell(j, st, true);
   } else if (ev === 'Stop') {
     refresh(st);
+    try {
+      require('./bus.js').ping(j.cwd || process.cwd(), j._host || 'claude', j.session_id || 'none');
+      require('./rapor.js').yaz(j, st);
+    } catch {}
     out = onSeat(st);
     const cop = trash(st.cwd || j.cwd || process.cwd());
     if (cop) say(j.session_id, cop);

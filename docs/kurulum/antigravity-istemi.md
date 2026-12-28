@@ -15,14 +15,14 @@ göster, Türkçe konuş.
 
 3. Eklentiyi kur:
    `node "$HOME/Teknesyum-Core/core/scripts/setup.js" --host antigravity`
-   Çıktı `~/.gemini/config/plugins/teknesyum-core` yolunu söylemeli. O klasördeki
+   Çıktı `~/.gemini/config/plugins/teknesyum-core-ag` yolunu söylemeli. O klasördeki
    `hooks.json` ve `rules/AGENTS.md` dosyalarını bana göster.
 
 4. Bana şunu söyle, kendin yapma: "Antigravity'yi tamamen kapatıp yeniden aç."
 
 5. Canlı deneme, yeniden açılıştan sonra yeni bir sohbette. Geçici klasörde `git init`, bir
    dosya yaz, commit'le, sonra `git reset --hard` koşmayı dene. Beklenen: komut reddedilir,
-   sen reddin gerekçesini alırsın. Ret gelmezse Ayarlar > Plugins'te teknesyum-core açık mı
+   sen reddin gerekçesini alırsın. Ret gelmezse Ayarlar > Plugins'te teknesyum-core-ag açık mı
    bak ve `~/.claude/teknesyum/hook-errors.log` dosyasını oku.
 
 6. Kısa rapor: git / node sürümü, 3. adımın çıktısı, 5. adımda görünen metin olduğu gibi.

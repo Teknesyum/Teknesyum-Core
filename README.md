@@ -119,8 +119,9 @@ Every feature, in plain words. The technical detail of each is in
 - **Tools you run by hand.** A map of which file imports which, a number checker for
   reports, a license and signature writer, a setup script, a health check, a project scan
   and a release script.
-- **Other tools than Claude Code.** The same checks run in Cursor's own agent and in Gemini
-  CLI. Codex CLI gets the rules as text.
+- **Other tools than Claude Code.** The same checks run in Cursor's own agent, Gemini CLI,
+  Antigravity and Codex. Claude, Antigravity and Codex share one version and one set of
+  project files, so each sees what the others did.
 - **Design and review notes.** The library carries shelves for designing an interface and for
   reviewing one.
 
@@ -223,7 +224,7 @@ next session start.
 | Cursor's own agent | Denylist, loop bound, count, job and evidence gates (one follow-up each turn), handoff. The banner shows on a denied command. Marks and the job hand-back need a context channel Cursor's prompt hook does not have. |
 | Gemini CLI | Everything but the statusline: banner through `systemMessage`, marks, denylist, gates, handoff. Run live on 0.58.0. |
 | Antigravity | Denylist, counting, job and evidence gates, the session-start line, open jobs back on the next prompt; installed as a native plugin with its rules block. Not yet run live in the IDE. |
-| OpenAI Codex CLI | Rules only, from [adapters/AGENTS.md](adapters/AGENTS.md); its hooks are experimental and absent on Windows (v0.114). |
+| OpenAI Codex | Denylist, counting, job and evidence gates, marks, handoff, the shared bus; installed as the `teknesyum-core-codex` plugin. Its hooks start only after you trust them under Settings → Hooks. File tracking covers `apply_patch`, not files a shell command writes. |
 
 Cursor and Gemini need only Node.js and a copy of Core; Claude Code is not required. Wire
 from a clone, because the plugin cache path moves on every update:
@@ -236,7 +237,8 @@ git clone --depth 1 --branch v0.93.1 https://github.com/Teknesyum/Teknesyum-Core
 node "$HOME/Teknesyum-Core/core/scripts/setup.js" --host cursor
 ```
 
-Both lines run as they are in bash and in PowerShell. Use `--host gemini` for Gemini CLI, `--host antigravity` for Antigravity (it writes `~/.gemini/config/plugins/teknesyum-core/` with the rules block included, so nothing needs pasting),
+Both lines run as they are in bash and in PowerShell. Use `--host gemini` for Gemini CLI, `--host antigravity` for Antigravity (it writes `~/.gemini/config/plugins/teknesyum-core-ag/` with the rules block included, so nothing needs pasting),
+`--host codex` for Codex (it writes `~/.codex/teknesyum-marketplace/`; then run `codex plugin marketplace add` on that folder once and `codex plugin add teknesyum-core-codex@teknesyum-local`),
 and add `--remove` to take the entries out again. Restart
 the host afterwards. Then paste the block from [adapters/AGENTS.md](adapters/AGENTS.md) into
 the project's `AGENTS.md` (Cursor) or `GEMINI.md` (Gemini), so the model knows the job list
@@ -278,7 +280,7 @@ flowchart LR
 | `PreToolUse` | `ust.js` | before `start_session` or `set_session_title`, the session naming rule in `core/oturum-adlari.md` (T0 coordinator, project name only on the T0, `--- <Job>` for the rest, children without prefix) goes into the context, paid only on those calls; denies a haiku subagent unless the owner's last message names haiku, pointing to sonnet; at the 16th agent within 15 minutes (the platform caps a session at 20 running at once) an `Agent Load` banner and one line telling the model to offer moving the rest to side sessions, once per window; a `Haiku Is Reading` banner with the question when the reader agent (`okuyucu`) is actually called; one line when the turn hands work to a model above the session's own — the called model and what the work is. The session's own model is read from the tail of the transcript; a same or lower model, a model the call does not name, and a consult already announced at the prompt all stay silent. In the same process it refuses a fable consult that is unarmed, spent, or longer than its path line; an Agent call that goes through opens `- [ ] ajan: <description>` in `.claude/acik.md`; nothing reaches the model |
 | `PreToolUse` | `dur.js` | denies `SendUserFile` for a file that is missing or outside the session folders (the working directory: the pane does not open a sibling folder even when it is listed under `additionalDirectories`), since the file pane cannot open it. `"links": false` turns it off. |
 | `PreToolUse` | `belge.js` | runs only on a `Read` of a `.pdf`, `.docx`, `.pptx` or `.xlsx` inside the working directory: when markitdown is found (`tools.markitdown` in `~/.claude/teknesyum/config.json`, else PATH) it converts the file once into `tmp/belge/` and points the read at that copy. A read with `pages` keeps the original. Writes nothing into the context |
-| `PreToolUse` | `bus.js` | on `Write`, `Edit` or `MultiEdit`, one line when another agent (Antigravity, Codex, another Claude session) wrote the same file since this session last looked; nothing when no other agent is active. `PostToolUse` and `SessionStart` record the write and the session's presence in `.claude/bus/` (it ignores itself in git; presence lapses after 30 minutes, the touch log keeps 200 lines); Antigravity gets the line at `PreInvocation`, Codex runs `core/scripts/bus.js ping|touch|check|leave` |
+| `PreToolUse` | `bus.js` | on `Write`, `Edit` or `MultiEdit`, one line when another agent (Antigravity, Codex, another Claude session) wrote the same file since this session last looked; nothing when no other agent wrote it. See [Three Agents, One Project](#three-agents-one-project) |
 | `Stop` | `dur.js` | a reply whose markdown link points to a missing file, or one outside the session folders, is sent back with the list (a link is checked from the folder the session started in too, so a shell that moved does not raise false misses); so is a reply that names an existing file or folder in the session (or the ledger) without a link, and a request list of two or more items with no `---` line between them; a background notice for work already summarised asks for no second closing; a reply that draws its own progress bar or writes a progress percent by hand (`İlerleme: %55`; an old rule a compact summary can revive) is sent back once with an `Old Bar` banner, since Core draws it from `.claude/jobs.md` under the final reply, even when the owner asked to see one; a reply that declines on copyright grounds without naming a year is sent back once (fact gate): find the author and the death year, give a public-domain work in full, or keep the refusal with those two facts (`olgu: false` turns it off); the closing gate: a turn of five or more tool calls whose reply has no `## Özet` / `## Summary` heading is held once and rewritten as `## Ön Özet` (only what the in-between messages hold), `## Özet`, `### Önbilgilendirme` with advice, `## Senden istediklerim`; off with `"closing": false`; the delete gate: a reply whose `Senden istediklerim` / `What I need from you` hands the owner a delete command (`Remove-Item`, `rm -r`, `rmdir`, `del /s`) is held once, asking the model to move the target into a `trash/` itself or, if it must go for good, to run it without asking; the interface gate: when this turn edited a `.tsx` `.jsx` `.vue` `.svelte` `.css` `.scss` `.less` `.html` `.axaml` or `.xaml` file and no screenshot followed the last such edit, the turn is held once and asked for a capture at the smallest size, an outside look by a subagent that did not do the work, and "it works" and "it is usable" as two claims; in a desktop project (`src-tauri/`, Electron, XAML) a browser screenshot does not count. Off: `ui: false`. Then, in the same process, when the reply ends with a `Kullanılan kitaplar:` / `Books used:` line, it compares that line with the books really read and queues `Books Differ · Said … · Read …` when they differ; the count Stop work: refreshes the diff, and after `agency.js show` prints the seat once as a chat line. Then a session that edited files and ran nothing is blocked once; the proof is a hash of the code files the model wrote (prose and the ledger do not count), a turn with no Write or Edit is never asked, and a block is not repeated. Off with `evidence: false`. A reply of 25 words or more that reads as English while the owner's reply language is Turkish is held once. Off with `langCheck: false`. `Kullanılan kitaplar: yok` declares no books. The job gate shares the block: an open line in `.claude/jobs.md` with no reason, a list-shaped prompt with no list or a shorter list (messages queued while the turn ran each add at least one job), or a reply of 40 characters or less while `.claude/acik.md` has open lines, holds the turn once. Off with `jobs: false` |
 | `SessionEnd` | `handoff.js` | nothing; writes the handoff, then copies `.claude/acik.md`, `.claude/handoff.md` and `logs/openlogs/` to `teknesyum-private/<project>/durum/` and commits and pushes that folder in a detached background process |
 | `Notification` | `notify.js` | nothing; rings |
@@ -489,13 +491,39 @@ flowchart LR
   GE["Gemini CLI<br/>~/.gemini/settings.json"] --> A
   AG["Antigravity<br/>~/.gemini/config/plugins"] --> A
   A --> H
-  CX["Codex CLI"] -.-> R["adapters/AGENTS.md<br/>rules only"]
+  CX["Codex<br/>teknesyum-core-codex"] --> K["codex.js<br/>adapter"]
+  K --> H
 ```
 
 `setup.js --host cursor` or `--host gemini` wires only its own entries, keeps everything else
-in the file, and `--remove` takes them out again. `--host antigravity` owns its whole plugin folder, so `--remove` deletes that folder. Antigravity hook output cannot add context after a tool, so what a tool step would have said is carried into the next model call. Codex CLI has no hooks on Windows yet, so it
-gets the rules as text. Gemini was run live on 0.58.0: a hard reset denied, the banner shown,
+in the file, and `--remove` takes them out again. `--host antigravity` owns its whole plugin folder, so `--remove` deletes that folder. Antigravity hook output cannot add context after a tool, so what a tool step would have said is carried into the next model call. `--host codex` owns `teknesyum-core-codex` and
+leaves other plugins in the same marketplace alone. The Antigravity and Codex folders each carry their own copy of `core/`. Gemini was run live on 0.58.0: a hard reset denied, the banner shown,
 the job gate holding the turn once ([log](docs/raporlar/gemini-canli-deneme.md)).
+
+### Three Agents, One Project
+
+Claude Code, Antigravity and Codex can work in the same repository. They meet in files under
+the repository root, whichever subfolder each was opened in:
+
+| Question | Where the answer is |
+|---|---|
+| Who is active | `.claude/bus/presence/`; a session lapses after 30 quiet minutes |
+| Who wrote which file | `.claude/bus/touches.jsonl`, the last 200 writes, appended under a lock |
+| What did each one do | `.claude/bus/reports/<host>-<session>.md`, rewritten at every turn end that has changed files or run tests: last request, files, tests, open jobs, closing words. The newest 40 stay |
+| Where a lasting report goes | `docs/raporlar/` |
+| Where work stopped | `.claude/handoff.md`, stamped with its writer. While that writer is still active, another session writes `reports/devir-<host>-<session>.md` instead; an older note is set aside there before it is replaced |
+| Open jobs | `.claude/jobs.md` for the first session, `jobs-<session>.md` for the others, `.claude/acik.md` for what was put off |
+
+`node core/scripts/bus.js status` prints sessions, writes and reports on one screen. The bus
+folder ignores itself in git. Reports cost no tokens; a session gets one line at its start
+when a peer is active, and one line when a peer has written a file it is about to edit.
+
+It warns, it does not lock: Core does not hand out work, does not merge, and does not see
+files written by a shell command. Two agents that must change the same files at the same
+time should each have their own git worktree.
+
+`release.js publish` moves the installed Antigravity and Codex editions to the released
+version along with Claude's; `release.js sync` does that step alone.
 
 ### Tools That Only Run When Called
 
@@ -661,7 +689,9 @@ picks them the way it always did. The removed part was the machine that chose fo
   jobs.md              the turn's job list, into the ledger on the next prompt, then trash/
   map.md               import graph
 adapters/
-  AGENTS.md            the rules as text, for Codex, Cursor and Gemini
+  AGENTS.md            the rules as text, for Cursor and Gemini
+  antigravity/         rules block of the Antigravity edition
+  codex/               hooks, rules and skill of the Codex edition
 docs/
   plan.md              the plan the hook asks for, when it asks
   danisma/             consultation records

@@ -1641,6 +1641,95 @@ function testHosts() {
   }
 }
 
+function testThreeHosts() {
+  const setup = require(path.join(CORE, 'scripts', 'setup.js'));
+  const bus = require(path.join(CORE, 'hooks', 'bus.js'));
+  const cfg = home();
+  const hh = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-uc-'));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ortak-'));
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg, TEKNESYUM_NO_REFRESH: '1' };
+  const saved = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = cfg;
+  const fire = (args, body) => run(process.execPath, args, { env, input: JSON.stringify(body) });
+  try {
+    spawnSync('git', ['init', '-q', cwd], { windowsHide: true });
+    fs.mkdirSync(path.join(cwd, 'src'));
+    fs.writeFileSync(path.join(cwd, 'src', 'a.js'), 'a\n');
+    const ag = setup.wireHost('antigravity', hh);
+    const cx = setup.wireHost('codex', hh);
+    const market = path.join(hh, '.codex', 'teknesyum-marketplace', '.agents', 'plugins', 'marketplace.json');
+    const m = JSON.parse(fs.readFileSync(market, 'utf8'));
+    m.plugins.push({ name: 'baska' });
+    fs.writeFileSync(market, JSON.stringify(m));
+    setup.wireHost('codex', hh);
+    const again = JSON.parse(fs.readFileSync(market, 'utf8')).plugins.map((p) => p.name).sort().join(',');
+    ok('the codex install keeps the other plugins in the marketplace', again === 'baska,teknesyum-core-codex', again);
+    const ed = setup.editions(hh);
+    ok('all three editions carry one version', ed.version && ed.version === ed.antigravity && ed.version === ed.codex, JSON.stringify(ed));
+    const agHook = JSON.parse(fs.readFileSync(path.join(ag, 'hooks.json'), 'utf8'))['teknesyum-core-ag'].Stop[0].command;
+    ok('the antigravity edition runs its own copy of core', agHook.includes('teknesyum-core-ag/core/hooks/host.js'), agHook);
+    const AG = path.join(ag, 'core', 'hooks', 'host.js');
+    const CX = path.join(cx, 'hooks', 'codex.js');
+    const claude = (ev, x) => fire([path.join(CORE, 'hooks', 'count.js')], { hook_event_name: ev, session_id: 'cl-1', cwd, ...x });
+    const agy = (ev, x) => fire([AG, 'antigravity', ev], { conversationId: 'ag-1', cwd, workspacePaths: [cwd], ...x });
+    const codex = (ev, x) => fire([CX, ev], { session_id: 'cx-1', cwd, ...x });
+    const patch = { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Update File: src/a.js\n@@\n-a\n+b\n*** End Patch' } };
+    claude('SessionStart', { source: 'startup' });
+    const s = codex('SessionStart', { source: 'startup' });
+    ok('codex opens knowing claude is there and where reports live', /Aktif eş-ajan: claude/.test(s.stdout) && /bus\/reports/.test(s.stdout) && /docs\/raporlar/.test(s.stdout), s.stdout + s.stderr);
+    claude('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') } });
+    const w = codex('PreToolUse', patch);
+    ok('codex is warned before patching the file claude wrote', /Eş-ajan uyarısı: claude/.test(w.stdout), w.stdout + w.stderr);
+    codex('PostToolUse', { ...patch, tool_response: 'Done!' });
+    const p = agy('PreInvocation', { lastUserInput: 'devam' });
+    ok('antigravity sees what the other two wrote', /Eş-ajan dokunuşu: [^"]*codex[^"]*src\/a\.js/.test(p.stdout), p.stdout + p.stderr);
+    agy('PostToolUse', { toolCall: { name: 'write_file', args: { Path: path.join(cwd, 'src', 'b.js') } } });
+    const c = fire([path.join(CORE, 'hooks', 'bus.js')], { hook_event_name: 'PreToolUse', session_id: 'cl-1', cwd, tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'a.js') } });
+    const c2 = fire([path.join(CORE, 'hooks', 'bus.js')], { hook_event_name: 'PreToolUse', session_id: 'cl-1', cwd: path.join(cwd, 'src'), tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'src', 'b.js') } });
+    ok('claude is warned about codex', /uyarısı: codex/.test(c.stdout), c.stdout + c.stderr);
+    ok('one warning does not swallow the next, even from a subfolder', /uyarısı: antigravity/.test(c2.stdout), c2.stdout + c2.stderr);
+    claude('Stop', { last_assistant_message: 'a.js bitti' });
+    codex('Stop', { last_assistant_message: 'yama tamam' });
+    agy('Stop', { terminationReason: 'NO_TOOL_CALL' });
+    const reps = path.join(cwd, '.claude', 'bus', 'reports');
+    const names = fs.existsSync(reps) ? fs.readdirSync(reps).sort().join(',') : '';
+    ok('each agent leaves its own report', names === 'antigravity-ag-1.md,claude-cl-1.md,codex-cx-1.md', names);
+    const cr = names.includes('codex-cx-1.md') ? fs.readFileSync(path.join(reps, 'codex-cx-1.md'), 'utf8') : '';
+    ok('a report names the files and the closing words', /src\/a\.js/.test(cr) && /yama tamam/.test(cr), cr);
+    const st = run(process.execPath, [path.join(CORE, 'scripts', 'bus.js'), 'status', '--cwd', cwd], { env });
+    ok('bus status lists sessions, touches and reports', /claude cl-1/.test(st.stdout) && /codex cx-1/.test(st.stdout) && /src\/b\.js · antigravity/.test(st.stdout) && /codex-cx-1\.md/.test(st.stdout), st.stdout + st.stderr);
+    const hf = path.join(cwd, '.claude', 'handoff.md');
+    const end = (sid) => fire([path.join(CORE, 'hooks', 'handoff.js')], { hook_event_name: 'SessionEnd', session_id: sid, cwd });
+    codex('SessionEnd', {});
+    const first = fs.existsSync(hf) ? fs.readFileSync(hf, 'utf8') : '';
+    ok('the handoff says who wrote it', /<!-- teknesyum codex cx-1 \d+ -->/.test(first), first);
+    bus.ping(cwd, 'codex', 'cx-1');
+    end('cl-1');
+    ok('a live peer keeps its handoff, ours goes beside the reports', fs.readFileSync(hf, 'utf8') === first && fs.existsSync(path.join(reps, 'devir-claude-cl-1.md')));
+    bus.leave(cwd, 'codex', 'cx-1');
+    end('cl-1');
+    ok('a finished peer note is set aside before ours replaces it', /teknesyum claude cl-1/.test(fs.readFileSync(hf, 'utf8')) && fs.readFileSync(path.join(reps, 'devir-codex-cx-1.md'), 'utf8') === first);
+    const kod = "const b=require(process.argv[1]);for(let i=0;i<25;i++)b.touch(process.argv[2],process.argv[3],'yaris','f'+i+'.js')";
+    const yaris = "const {spawn}=require('child_process');for(const h of ['claude','antigravity','codex'])spawn(process.execPath,['-e',process.argv[1],process.argv[2],process.argv[3],h],{windowsHide:true})";
+    run(process.execPath, ['-e', yaris, kod, path.join(CORE, 'hooks', 'bus.js'), cwd], { env });
+    const got = bus.readTouches(cwd).filter((r) => r.session === 'yaris').length;
+    ok('three agents writing at once lose no touch', got === 75, String(got));
+    setup.wireHost('codex', hh, true);
+    ok('codex removal takes only ours', !fs.existsSync(cx) && JSON.parse(fs.readFileSync(market, 'utf8')).plugins.length === 1);
+  } finally {
+    if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = saved;
+    sweep(cfg);
+    sweep(hh);
+    sweep(cwd);
+  }
+}
+function testCodexTranscript() {
+  const { normalize } = require(path.join(CORE, 'hooks', 'transcript.js'));
+  const u = normalize({ type: 'event_msg', timestamp: 't', payload: { type: 'user_message', message: 'selam' } });
+  ok('a codex prompt reads as a user turn', u.type === 'user' && u.message.content === 'selam');
+  const own = { type: 'user', message: { content: 'x' } };
+  ok('a claude row passes untouched', normalize(own) === own);
+}
 function testBus() {
   const bus = require(path.join(CORE, 'hooks', 'bus.js'));
   const host = require(path.join(CORE, 'hooks', 'host.js'));
@@ -2814,6 +2903,8 @@ function main() {
     ['new-project düstur', testDustur],
     ['host adapters', testHosts],
     ['multi-agent bus', testBus],
+    ['three hosts together', testThreeHosts],
+    ['codex transcript', testCodexTranscript],
     ['stale processes', testProcs],
     ['agency', testAgency],
     ['library', testKutuphane],

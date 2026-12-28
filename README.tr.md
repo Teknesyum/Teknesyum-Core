@@ -120,8 +120,9 @@ Her özellik, sade dille. Her birinin teknik ayrıntısı
 - **Elle çalıştırılan araçlar.** Hangi dosyanın hangisini import ettiğini gösteren harita,
   raporlar için sayı denetçisi, lisans ve imza yazıcı, kurulum betiği, sağlık kontrolü,
   proje taraması ve sürüm betiği.
-- **Claude Code dışındaki araçlar.** Aynı denetimler Cursor'un kendi ajanında ve Gemini
-  CLI'de çalışır. Codex CLI kuralları metin olarak alır.
+- **Claude Code dışındaki araçlar.** Aynı denetimler Cursor'un kendi ajanında, Gemini
+  CLI'de, Antigravity'de ve Codex'te çalışır. Claude, Antigravity ve Codex tek sürümü ve aynı
+  proje dosyalarını paylaşır; her biri ötekinin ne yaptığını görür.
 - **Tasarım ve denetim notları.** Kütüphanede arayüz tasarlamak ve arayüz denetlemek için
   raflar var.
 
@@ -223,7 +224,7 @@ başında geçerli olur.
 | Cursor'un kendi ajanı | Yasak liste, döngü sınırı, sayım, iş ve kanıt kapıları (tur başına bir takip mesajı), devir. Banner reddedilen komutta görünür. İşaretler ve iş geri verme, Cursor'un istem kancasında olmayan bir bağlam kanalı ister. |
 | Gemini CLI | Statusline dışında hepsi: `systemMessage` ile banner, işaretler, yasak liste, kapılar, devir. 0.58.0 üstünde canlı koşuldu. |
 | Antigravity | Yasak liste, sayım, iş ve kanıt kapıları, oturum açılış satırı, açık işlerin bir sonraki istemde geri gelmesi; kural bloğuyla birlikte yerli eklenti olarak kurulur. IDE'de henüz canlı koşulmadı. |
-| OpenAI Codex CLI | Yalnız kural, [adapters/AGENTS.md](adapters/AGENTS.md)'den; kancaları deneysel ve Windows'ta yok (v0.114). |
+| OpenAI Codex | Yasak liste, sayım, iş ve kanıt kapıları, işaretler, devir, ortak veri yolu; `teknesyum-core-codex` eklentisi olarak kurulur. Kancaları ancak Ayarlar → Hooks altında güven onayı verince başlar. Dosya takibi `apply_patch`'i kapsar, kabuk komutunun yazdığı dosyayı kapsamaz. |
 
 Cursor ve Gemini için yalnız Node.js ve Core'un bir kopyası gerekir; Claude Code şart değil.
 Klondan bağlayın, çünkü eklenti önbelleğinin yolu her güncellemede değişir:
@@ -236,7 +237,8 @@ git clone --depth 1 --branch v0.93.1 https://github.com/Teknesyum/Teknesyum-Core
 node "$HOME/Teknesyum-Core/core/scripts/setup.js" --host cursor
 ```
 
-İki satır da bash'te ve PowerShell'de olduğu gibi koşar. Gemini CLI için `--host gemini`, Antigravity için `--host antigravity` (kural bloğu dahil `~/.gemini/config/plugins/teknesyum-core/` yazar, yapıştırılacak bir şey kalmaz),
+İki satır da bash'te ve PowerShell'de olduğu gibi koşar. Gemini CLI için `--host gemini`, Antigravity için `--host antigravity` (kural bloğu dahil `~/.gemini/config/plugins/teknesyum-core-ag/` yazar, yapıştırılacak bir şey kalmaz),
+Codex için `--host codex` (`~/.codex/teknesyum-marketplace/` yazar; ardından bir kez o klasörle `codex plugin marketplace add`, sonra `codex plugin add teknesyum-core-codex@teknesyum-local` koşun),
 girdileri geri çıkarmak için `--remove` ekleyin. Sonra hostu yeniden başlatın. Ardından
 [adapters/AGENTS.md](adapters/AGENTS.md)'deki bloğu projenin `AGENTS.md` (Cursor) ya da
 `GEMINI.md` (Gemini) dosyasına yapıştırın; model kapının istediği iş listesini böyle bilir.
@@ -278,7 +280,7 @@ flowchart LR
 | `PreToolUse` | `ust.js` | `start_session` ya da `set_session_title` öncesinde `core/oturum-adlari.md` içindeki oturum adı kuralı (T0 yönetici, proje adı yalnız T0'da, öteki üst oturumlar `--- <İş>`, öneksiz alt oturum) bağlama girer, yalnız o çağrılarda ödenir; sahibin son mesajında haiku geçmiyorsa haiku alt ajanını reddeder, sonnet'i gösterir; 15 dakika içinde 16. ajanda (platform bir oturumda aynı anda en çok 20 ajan koşturur) `Ajan Yoğunluğu` bandı ve modele kalanı yan oturumlara taşımayı önermesini söyleyen tek satır, pencere başına bir kez; okuyucu ajanı (`okuyucu`) gerçekten çağrıldığında soruyla birlikte `Haiku Okuyor` bandı; tur, işi oturumun kendi modelinin üstündeki bir modele verdiğinde tek satır — çağrılan model ve işin ne olduğu. Oturumun kendi modeli dökümün sonundan okunur; aynı ya da alt model, model adı geçmeyen çağrı ve istem anında zaten duyurulmuş danışma susar. Aynı süreçte kurulmamış, harcanmış ya da yol satırından uzun fable danışmasını reddeder; geçen her Agent çağrısı `.claude/acik.md` içinde `- [ ] ajan: <açıklama>` satırı açar; modele hiçbir şey gitmez |
 | `PreToolUse` | `dur.js` | eksik ya da oturum klasörleri (çalışma klasörü: panel, `additionalDirectories` altında yazılı olsa da kardeş klasörü açmıyor) dışındaki dosya için `SendUserFile` çağrısını reddeder, çünkü dosya paneli onu açamaz. `"links": false` kapatır. |
 | `PreToolUse` | `belge.js` | yalnız çalışma klasöründeki bir `.pdf`, `.docx`, `.pptx` ya da `.xlsx` için `Read` çağrısında çalışır: markitdown bulunursa (`~/.claude/teknesyum/config.json` içinde `tools.markitdown`, yoksa PATH) dosyayı bir kez `tmp/belge/` altına markdown'a çevirir ve okumayı o kopyaya yönlendirir. `pages` verilen okuma özgün dosyada kalır. Bağlama hiçbir şey yazmaz |
-| `PreToolUse` | `bus.js` | `Write`, `Edit` ya da `MultiEdit` öncesinde, başka bir ajan (Antigravity, Codex, başka bir Claude oturumu) bu oturumun son bakışından beri aynı dosyaya yazdıysa tek satır; başka ajan yoksa hiçbir şey. `PostToolUse` ve `SessionStart` yazmayı ve oturumun varlığını `.claude/bus/` içine kaydeder (klasör kendini git'ten dışlar; varlık 30 dakikada düşer, dokunuş kaydı 200 satır tutar); Antigravity satırı `PreInvocation`'da alır, Codex `core/scripts/bus.js ping|touch|check|leave` koşar |
+| `PreToolUse` | `bus.js` | `Write`, `Edit` ya da `MultiEdit` öncesinde, başka bir ajan (Antigravity, Codex, başka bir Claude oturumu) bu oturumun son bakışından beri aynı dosyaya yazdıysa tek satır; yazmadıysa hiçbir şey. Ayrıntı: [Üç Ajan, Tek Proje](#üç-ajan-tek-proje) |
 | `Stop` | `dur.js` | eksik ya da oturum klasörleri dışındaki bir dosyaya bağlantı veren yanıt listeyle geri çevrilir (bağlantı oturumun başladığı klasörden de denenir, kabuk klasör değiştirdiyse sahte ret çıkmaz); oturumda var olan bir dosyayı, klasörü ya da defteri bağlantısız anan yanıt ve maddeleri arasında `---` çizgisi olmayan iki ya da daha çok maddelik istek listesi de öyle; `## Özet`'i verilmiş işe gelen arka plan bildirimi ikinci kapanış istemez; kendi ilerleme çubuğunu çizen ya da ilerleme yüzdesini elle yazan yanıt (`İlerleme: %55`; sıkıştırma özetinin diriltebildiği eski kural) `Eski Çubuk` bandıyla bir kez geri çevrilir, çünkü çubuğu Core `.claude/jobs.md`'den son yanıtın altına kendisi basar, sahip çubuk istese bile; telif gerekçesiyle reddeden ve yıl anmayan yanıt bir kez geri çevrilir (olgu kapısı): yazarı ve ölüm yılını bul, kamu malıysa tam ver, değilse reddi bu iki olguyla yaz (kapalı: `olgu: false`); Kapanış kapısı: beş ve üstü araç çağrılı turda yanıtta `## Özet` başlığı yoksa bir kez tutulur, `## Ön Özet` (yalnız ara mesajlardaki önemli olan), `## Özet`, tavsiyeli `### Önbilgilendirme`, `## Senden istediklerim` düzeninde yeniden yazılır; `"closing": false` kapatır. Silme kapısı: `Senden istediklerim` bölümü sahibe silme komutu (`Remove-Item`, `rm -r`, `rmdir`, `del /s`) veren yanıt bir kez tutulur; model hedefi kendisi bir `trash/`'e taşır ya da kalıcı gitmesi şartsa sormadan kendisi koşar. Arayüz kapısı: bu tur bir `.tsx` `.jsx` `.vue` `.svelte` `.css` `.scss` `.less` `.html` `.axaml` ya da `.xaml` dosyasını düzenlediyse ve son düzenlemeden sonra ekran görüntüsü alınmadıysa tur bir kez durdurulur; en küçük boyutta görüntü, işi yapmamış bir alt ajanın bakışı ve "çalışıyor" ile "kullanılabilir" iki ayrı iddia istenir; masaüstü projede (`src-tauri/`, Electron, XAML) tarayıcı görüntüsü sayılmaz. Kapatmak: `ui: false`. Ayrıca aynı süreçte, cevap `Kullanılan kitaplar:` / `Books used:` satırıyla bitiyorsa onu gerçekten okunan kitaplarla karşılaştırır, fark varsa `Kitaplar Uyuşmuyor · Beyan … · Okunan …` satırını kuyruğa koyar; count'un Stop işi: diff'i tazeler, `agency.js show` sonrası koltuğu bir kez sohbet satırı olarak basar. Sonra dosya düzenleyip hiçbir şey koşmayan oturum bir kez durdurulur; kanıt modelin yazdığı kod dosyalarının özetine bağlıdır (düzyazı ve defter sayılmaz), Write ya da Edit olmayan tur hiç sorulmaz, blok tekrarlanmaz. Kapatmak: `evidence: false`. Sahibin yanıt dili Türkçeyken İngilizce okunan 25 sözcük ve üstü yanıt bir kez tutulur. Kapatmak: `langCheck: false`. `Kullanılan kitaplar: yok` kitapsız beyan sayılır. İş kapısı aynı bloğu paylaşır: `.claude/jobs.md`'de gerekçesiz açık satır, liste yazılmamış ya da eksik yazılmış çok maddeli istem (tur sürerken kuyruğa giren her mesaj en az bir iş ekler), ya da `.claude/acik.md`'de açık satır varken 40 karakteri geçmeyen yanıt turu bir kez tutar. Kapatmak: `jobs: false` |
 | `SessionEnd` | `handoff.js` | hiçbir şey; devri yazar, sonra `.claude/acik.md`, `.claude/handoff.md` ve `logs/openlogs/` klasörünü `teknesyum-private/<proje>/durum/` altına kopyalar, o klasörü ayrık bir arka plan sürecinde commit edip iter |
 | `Notification` | `notify.js` | hiçbir şey; çalar |
@@ -477,13 +479,38 @@ flowchart LR
   GE["Gemini CLI<br/>~/.gemini/settings.json"] --> A
   AG["Antigravity<br/>~/.gemini/config/plugins"] --> A
   A --> H
-  CX["Codex CLI"] -.-> R["adapters/AGENTS.md<br/>yalnız kural"]
+  CX["Codex<br/>teknesyum-core-codex"] --> K["codex.js<br/>adaptör"]
+  K --> H
 ```
 
 `setup.js --host cursor` ya da `--host gemini` yalnız kendi girdilerini bağlar, dosyadaki
-başka her şeyi korur; `--remove` onları geri çıkarır. `--host antigravity` eklenti klasörünün tamamı Core'undur, `--remove` klasörü siler. Antigravity kancası araç adımından sonra bağlam ekleyemez; aracın söyleyeceği bir sonraki model çağrısına taşınır. Codex CLI'nin Windows'ta henüz kancası
-yok, kuralları metin olarak alıyor. Gemini 0.58.0 üstünde canlı koşuldu: hard reset reddedildi,
+başka her şeyi korur; `--remove` onları geri çıkarır. `--host antigravity` eklenti klasörünün tamamı Core'undur, `--remove` klasörü siler. Antigravity kancası araç adımından sonra bağlam ekleyemez; aracın söyleyeceği bir sonraki model çağrısına taşınır. `--host codex` için `teknesyum-core-codex`
+Core'undur, aynı pazardaki öteki eklentilere dokunmaz. Antigravity ve Codex klasörlerinin her biri kendi `core/` kopyasını taşır. Gemini 0.58.0 üstünde canlı koşuldu: hard reset reddedildi,
 banner göründü, iş kapısı turu bir kez tuttu ([kayıt](docs/raporlar/gemini-canli-deneme.md)).
+
+### Üç Ajan, Tek Proje
+
+Claude Code, Antigravity ve Codex aynı depoda çalışabilir. Hangi alt klasörde açılırlarsa
+açılsınlar, depo kökündeki dosyalarda buluşurlar:
+
+| Soru | Yanıtın yeri |
+|---|---|
+| Kim etkin | `.claude/bus/presence/`; 30 dakika sessiz kalan oturum düşer |
+| Hangi dosyayı kim yazdı | `.claude/bus/touches.jsonl`, son 200 yazma, kilit altında eklenir |
+| Her biri ne yaptı | `.claude/bus/reports/<host>-<oturum>.md`; dosya değiştirmiş ya da test koşmuş oturumda her tur sonunda yeniden yazılır: son istek, dosyalar, testler, açık işler, kapanış sözü. En yeni 40'ı kalır |
+| Kalıcı rapor nereye | `docs/raporlar/` |
+| İş nerede kaldı | `.claude/handoff.md`, yazanın damgasıyla. O yazan hâlâ etkinse başka oturum `reports/devir-<host>-<oturum>.md` yazar; eski not değiştirilmeden önce oraya ayrılır |
+| Açık işler | İlk oturumda `.claude/jobs.md`, ötekilerde `jobs-<oturum>.md`, ertelenenler `.claude/acik.md` |
+
+`node core/scripts/bus.js status` oturumları, yazmaları ve raporları tek ekranda basar. Veri
+yolu klasörü kendini git'ten dışlar. Raporlar token tutmaz; oturum, başka ajan etkinse açılışta
+bir satır, düzenleyeceği dosyayı başka ajan yazdıysa bir satır alır.
+
+Uyarır, kilitlemez: Core iş dağıtmaz, birleştirme yapmaz, kabuk komutunun yazdığı dosyayı
+görmez. Aynı dosyaları aynı anda değiştirecek iki ajanın her birine ayrı git worktree verin.
+
+`release.js publish` kurulu Antigravity ve Codex sürümlerini de Claude'unkiyle birlikte
+yayımlanan sürüme taşır; `release.js sync` yalnız bu adımı koşar.
 
 ### Yalnız Çağrılınca Çalışan Araçlar
 
@@ -648,7 +675,9 @@ her zamanki gibi kendi seçiyor. Çıkan parça, onun yerine seçen makineydi.
   jobs.md              turun iş listesi, sonraki istemde deftere geçer, sonra trash/
   map.md               import grafiği
 adapters/
-  AGENTS.md            Codex, Cursor ve Gemini için metin olarak kurallar
+  AGENTS.md            Cursor ve Gemini için metin olarak kurallar
+  antigravity/         Antigravity sürümünün kural bloğu
+  codex/               Codex sürümünün kancaları, kuralları ve skill'i
 docs/
   plan.md              kancanın istediği plan, istediğinde
   danisma/             danışma kayıtları

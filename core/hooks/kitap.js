@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { configRoot, stateFile, read, write, banner, say } = require('./lib.js');
+const { normalize } = require('./transcript.js');
 
 const TAIL = 512 * 1024;
 const SHOW = /kutuphane\.js["']?\s+show\s+([^|;&\r\n]+)/g;
@@ -41,7 +42,7 @@ function entries(file) {
   }
   const out = [];
   for (const row of text.split('\n')) {
-    try { out.push(JSON.parse(row)); } catch {}
+    try { out.push(normalize(JSON.parse(row))); } catch {}
   }
   return out;
 }
