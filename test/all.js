@@ -662,6 +662,17 @@ function testLanguage(root) {
   ok('the title is set once', md.ad({ session_id: sid, cwd: repo, session_title: first }, 'başka bir şey', null) === '');
   ok('an app title over ours is put back once', md.ad({ session_id: sid, cwd: repo, session_title: 'LetsCode modülü' }, 'x', null) === first);
   ok('then a rename stays', md.ad({ session_id: sid, cwd: repo, session_title: 'Benim' }, 'x', null) === '');
+  const sl = 'ad-selam-' + Date.now();
+  const s1 = md.ad({ session_id: sl, cwd: repo }, 'hey', null);
+  const s2 = md.ad({ session_id: sl, cwd: repo, session_title: s1 }, 'selam, naber?', null);
+  const s3 = md.ad({ session_id: sl, cwd: repo, session_title: s1 }, 'ayarlar ekranı bozuk', null);
+  ok('a greeting is not a topic, the first real request names the session', s1 === '--- Sohbet' && !s2 && s3 === '--- Ayarlar Ekranı Bozuk', [s1, s2, s3].join(' | '));
+  md.ad({ session_id: sl + 'e', cwd: repo }, 'hey', null);
+  ok('a name the owner set after a greeting stays', md.ad({ session_id: sl + 'e', cwd: repo, session_title: 'Benim' }, 'ayarlar ekranı bozuk', null) === '');
+  md.ad({ session_id: sl + 'g', cwd: repo }, 'hey', null);
+  const sg = md.ad({ session_id: sl + 'g', cwd: repo, session_title: '--- Sohbet' }, 'Kök: x\nGörevin: C:\\x\\docs\\isler\\2026-12-28-proje-iskeleti\\gorev-01-codex.md\nDosyayı oku, yap, raporu orada yazan yola koy.', null);
+  ok('a task after a greeting still names the worker', / G01$/.test(sg), sg);
+  ok('a word that only starts like a greeting is kept', md.konu('test dosyasını düzelt') === 'Test Dosyasını Düzelt' && md.konu('sayfa düzeni bozuk') === 'Sayfa Düzeni Bozuk' && md.konu('test') === '', md.konu('test dosyasını düzelt'));
   ok('a title the owner set stays', md.ad({ session_id: sid + 'x', session_title: 'Benim', cwd: repo }, 'erken dominasyon', null) === '');
   const us = require(path.join(CORE, 'hooks', 'ust.js'));
   const kural = us.gate({ tool_name: 'mcp__ccd_session__start_session', tool_input: {} });

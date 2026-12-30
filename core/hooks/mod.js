@@ -528,8 +528,11 @@ function yonetici(cwd, sid, sor, baslik, host) {
 
 const BOS = new Set('bu şu o bir ve ile de da mi mı mu mü ne nedir nasıl neden niye için gibi var yok çok daha en ama bana beni sen biz bunu şunu şimdi lütfen yap et olsun olur misal birde hem the a an and or of to for is are what how why please'.split(' '));
 
+const SELAM = /^\s*(?:(?:hey+|hi|hello|yo|selam(?:lar)?|merhaba(?:lar)?|mrb|slm|sa|naber|nbr|nasılsın|günaydın|iyi (?:günler|akşamlar|geceler)|(?:test|deneme)(?=[\s.!?]*$))(?=$|[^\p{L}\p{N}])[\s,.!?:)]*)+/iu;
+const GECICI = '--- Sohbet';
+
 function konu(prompt) {
-  const line = String(prompt).replace(/<\/?[\w-]+(\s[^>]*)?>/g, '\n').split('\n').find((l) => /\p{L}/u.test(l)) || '';
+  const line = String(prompt).replace(SELAM, '').replace(/<\/?[\w-]+(\s[^>]*)?>/g, '\n').split('\n').find((l) => /\p{L}/u.test(l)) || '';
   const words = line.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter((w) => w.length > 1 && !BOS.has(w.toLocaleLowerCase('tr'))).slice(0, 4);
   let out = '';
   for (const w of words.map((x) => x.charAt(0).toLocaleUpperCase('tr') + x.slice(1))) {
@@ -558,12 +561,18 @@ function ad(j, prompt, m) {
   const gorev = isAdi(prompt);
   if (gorev && ISCI.test(prompt)) {
     const now = j.session_title || (s && s.title) || '';
-    if (now === gorev || / T0(\s|$)/.test(now) || (now && !(s && s.gorev && s.title === now))) return '';
+    if (now === gorev || / T0(\s|$)/.test(now) || (now && !(s && (s.gorev || s.bekle) && s.title === now))) return '';
     write(f, { at: Date.now(), title: gorev, gorev: true });
     return gorev;
   }
   if (s) {
     yonetici(cwd, j.session_id, false, '', h);
+    if (s.bekle) {
+      const k = m || (j.session_title && j.session_title !== s.title) ? '' : konu(prompt);
+      if (!k) return '';
+      write(f, { at: Date.now(), title: '--- ' + k });
+      return '--- ' + k;
+    }
     if (s.title && !s.fixed && j.session_title && j.session_title !== s.title && Date.now() - s.at <= 3600000) {
       write(f, { ...s, fixed: true });
       return s.title;
@@ -572,8 +581,8 @@ function ad(j, prompt, m) {
   }
   if (m || j.session_title) return '';
   const k = yonetici(cwd, j.session_id, true, '', h) ? 'T0' : konu(prompt);
-  const title = !k ? '' : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
-  write(f, { at: Date.now(), title });
+  const title = !k ? GECICI : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
+  write(f, k ? { at: Date.now(), title } : { at: Date.now(), title, bekle: true });
   return title;
 }
 
