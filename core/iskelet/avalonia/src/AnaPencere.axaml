@@ -3,20 +3,25 @@
         xmlns:l="using:Jeek.Avalonia.Localization"
         x:Class="Uygulama.AnaPencere"
         Title="__AD__" Width="720" Height="480"
-        Background="{DynamicResource brand.surface}"
-        Foreground="{DynamicResource role.text}"
-        FontFamily="{DynamicResource font.sans}"
-        FontSize="{DynamicResource size.fs-2}">
-    <StackPanel Margin="{DynamicResource space.5.kenar}" Spacing="{DynamicResource space.3}">
-        <TextBlock x:Name="Selam" FontSize="{DynamicResource size.fs-4}" />
+        Background="{DynamicResource SurfaceSolid}"
+        Foreground="{DynamicResource TextBody}"
+        FontFamily="{DynamicResource FontSans}"
+        FontSize="{DynamicResource FontSize2}">
+    <StackPanel Margin="{DynamicResource Space5All}" Spacing="{DynamicResource Space3}">
+        <TextBlock x:Name="Selam" FontSize="{DynamicResource FontSize4}" />
         <TextBlock x:Name="Dosya" />
         <TextBlock x:Name="Tasima" />
         <Button Content="{l:Localize ana.ekle}" Click="DosyaEkle"
-                Background="{DynamicResource brand.renk-1}" Foreground="{DynamicResource brand.black}" />
-        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource space.2}">
+                Background="{DynamicResource Renk1}" Foreground="{DynamicResource OnRenk1}" />
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
             <TextBlock x:Name="DilEtiketi" Text="{l:Localize dil.sec}" VerticalAlignment="Center" />
             <ComboBox x:Name="Diller" SelectionChanged="DilDegisti"
                       AutomationProperties.LabeledBy="{Binding #DilEtiketi}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+            <TextBlock x:Name="TemaEtiketi" Text="{l:Localize tema.sec}" VerticalAlignment="Center" />
+            <ComboBox x:Name="Temalar" SelectionChanged="TemaDegisti"
+                      AutomationProperties.LabeledBy="{Binding #TemaEtiketi}" />
         </StackPanel>
     </StackPanel>
 </Window>

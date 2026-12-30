@@ -512,9 +512,15 @@ için dört satırlık istem basar, `kabul` işçinin yalnız kendine verilen do
 kabul komutunu koşar, `durum` açık görevleri listeler, `birak` birini bırakır. Onay planın
 özetine bağlıdır; plan değişirse yeniden onay gerekir.
 
+Claude'u bu yolda dört kısa satır tutar, her biri yalnız yeri gelince çıkar: açık görev yokken
+Codex ile Antigravity'yi birlikte anan istem `is.js`'i gösterir (oturumda bir kez); başka ajana
+elle yazılmış uzun istem tur sonunda bir kez geri çevrilir; `gorev` seçilen ajanın kalan
+limitini, işe yetmiyorsa sıfırlanma saatini de yazar; biten rapor oturum açılışında yoluyla
+duyurulur. `yeni`, iki ya da daha çok ajana iş açarken limit tablosunu basar.
+
 `node core/scripts/bus.js limit` 5 saatlik ve haftalık limitten kalanı gösterir. Codex kendi
 uygulama sunucusundan, Antigravity `agy usage --json` ile okunur; ikisi de token harcamaz.
-Claude'un değeri elle yazılır: `bus.js limit claude 60 80`. Kabul edilen her görev ne kadar
+Claude'un değeri elle yazılır: `bus.js limit claude 60 80`; bir saat sonra bayat sayılır. Kabul edilen her görev ne kadar
 tuttuğunu örnek olarak ekler; üç temiz örnekten sonra `--boy=orta` ortancayı gösterir. Aynı
 tablo her ajanın o boydaki işi kaç dakikada bitirdiğini de ölçüm sayısıyla yazar; süre istemi
 aldığı andan kabul edilen raporuna kadardır. Tablo ajan seçmez.
@@ -546,7 +552,7 @@ sonra kancalara yeniden güven onayı ister; ona bir şey getirmeyen sürüm onu
 | `scripts/agency.js` | [agency-agents](https://github.com/msitarzewski/agency-agents) deposu artık kütüphanenin `agency` rafı, komutlar aynı (`find` kendi puanlamasını kullanır, `show` ve `record` kütüphaneninkidir): `find ui` seçer, `show <slug> --lean` rolü kişilik ve ölçüt bloklarını atarak alt ajana verir, `record` alışverişi `docs/danisma/` altına yazar. `show` bir koltuk izi bırakır, sonraki `Stop` onu sohbette `Koltuk: <slug> okundu · <n> KB` diye basar; satır bağlama girmez. Hiçbiri ajan olarak kurulmaz; liste bağlama hiç girmez. |
 | `scripts/manset.js` | Markdown raporu denetler: düzyazıdaki her sayı aynı bölümün tablosunda ya da listesinde bulunmalı. |
 | `scripts/gozcu.js` | Ölçüm için araya giren proxy: oturumu `ANTHROPIC_BASE_URL=http://127.0.0.1:8790` ile ona yönlendirin. Her `/messages` çağrısı `~/.claude/teknesyum/gozcu/<gün>.jsonl` dosyasına bir satır ekler: model, system/tools/messages baytı, system ve tools önekinin özeti (değişirse önbellek kırılmıştır), usage, ilk bayt süresi ve toplam süre. Başlıklar ve mesaj metni hiç yazılmaz. `--upstream` onu başka bir proxy önüne zincirler. Hiçbir kanca başlatmaz. |
-| `scripts/scaffold.js` | Lisans, imza bloğu, dil linki: modelin asla yazmadığı sabit metinler. `iskelet <web\|rust\|wpf\|avalonia>` derlenip açılan yeni bir proje kurar: metinler `locales/`, renk ve yazı tipi `theme/` içinde, bağımlılıklar kilitli. Yeni dil bir dosyadır. İçinde proje olan klasöre hiçbir şey yazmaz. |
+| `scripts/scaffold.js` | Lisans, imza bloğu, dil linki: modelin asla yazmadığı sabit metinler. `iskelet <web\|rust\|wpf\|avalonia>` derlenip açılan yeni bir proje kurar: metinler `locales/`, renk ve yazı tipi `theme/` içinde, bağımlılıklar kilitli. Tema dosyaları Teknesyum-UI 0.41.0'dan gelir, pencerede tema seçici vardır. Yeni dil bir dosyadır; yeni tema bir dosya ve Teknesyum-UI'nin tema üreticisini bir kez koşmaktır. İçinde proje olan klasöre hiçbir şey yazmaz. |
 | `scripts/setup.js` | Makine ayarı: dil, zil, özel depo, projeler klasörü. Statusline `~/.claude/teknesyum/` altındaki `bridge.js` kopyasını koşar; eski eklenti sürümlerinin budanması onu kırmaz. `--host cursor\|gemini\|antigravity` adaptörü o hosta bağlar, `--remove` çıkarır. |
 | `scripts/doctor.js` | Sekiz kontrol: node, git, sürüm, kancalar, statusline, önbellek, harita, günlükler. `cache` deponun kancalarını, betiklerini ve metinlerini kurulu eklentiyle karşılaştırır, henüz canlı olmayan her dosyayı adıyla basar. |
 | `scripts/scan.js` | Projenin kendisine sekiz salt okunur kontrol: lisans yüzeyleri, beş dosya eşiğine karşı plan, devir boşlukları, sürüme karşı belgeler, test betiği, `trash/` atıfları, `tmp/` dışında kalmış geçici dosyalar, harita. Yazmaz, model çağırmaz, bağlama taşımaz; profil yalnız belge kümesini genişletir. |

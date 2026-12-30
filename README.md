@@ -524,9 +524,16 @@ and prints a four-line prompt for you to carry, `kabul` checks that the worker w
 files it was given and runs the acceptance command, `durum` lists open tasks, `birak` drops
 one. An approval is tied to the plan's digest, so a changed plan needs a new one.
 
+Claude is kept on that road by four short lines, each shown only when it applies: a prompt that
+names both Codex and Antigravity while no task is open points to `is.js` (once a session); a
+long prompt for another agent written by hand is sent back once at the end of the turn; `gorev`
+adds what the chosen agent has left, and the reset time when that is not enough for the task;
+a finished report is announced with its path when a session starts. `yeni` prints the limit
+table when it opens a job for two or more agents.
+
 `node core/scripts/bus.js limit` shows what is left of the 5-hour and weekly limits. Codex is
 read from its app server and Antigravity from `agy usage --json`; both cost no tokens. Claude's
-value is typed in: `bus.js limit claude 60 80`. Each accepted task adds a sample of what it
+value is typed in: `bus.js limit claude 60 80`; after an hour it is marked stale. Each accepted task adds a sample of what it
 cost, and `--boy=orta` shows the median once three clean samples exist. It also shows how long
 each agent takes for a task of that size, from the moment it gets the prompt to its accepted
 report, with the number of samples. The table never picks an agent.
@@ -560,7 +567,7 @@ nothing leaves it where it is.
 | `scripts/agency.js` | A seat from [agency-agents](https://github.com/msitarzewski/agency-agents), on demand: now the `agency` shelf of the library, same commands (`find` keeps its own scoring, `show` and `record` are the library's): `find ui` picks, `show <slug> --lean` hands the role to a subagent without its personality and metrics blocks, `record` files the exchange under `docs/danisma/`. `show` leaves a seat mark that the next `Stop` prints in the chat as `Seat: <slug> read, <n> KB`; the line never enters the context. Nothing is installed as an agent, so the roster never enters the context. |
 | `scripts/manset.js` | Checks a Markdown report: every number in prose must appear in the same section's table or list. |
 | `scripts/gozcu.js` | A pass-through proxy for measuring: point a session at it with `ANTHROPIC_BASE_URL=http://127.0.0.1:8790`. Each `/messages` call adds one line to `~/.claude/teknesyum/gozcu/<day>.jsonl`: model, system/tools/messages bytes, a hash of the system and tools prefix (a change means the cache was broken), usage, time to first byte and total time. Headers and message text are never written. `--upstream` chains it in front of another proxy. Not started by any hook. |
-| `scripts/scaffold.js` | License, signature block, language link: fixed texts the model never types. `iskelet <web\|rust\|wpf\|avalonia>` starts a new project that builds and opens: texts in `locales/`, colours and fonts in `theme/`, locked dependencies. A new language is one file. It writes nothing into a folder that already holds a project. |
+| `scripts/scaffold.js` | License, signature block, language link: fixed texts the model never types. `iskelet <web\|rust\|wpf\|avalonia>` starts a new project that builds and opens: texts in `locales/`, colours and fonts in `theme/`, locked dependencies. The theme files come from Teknesyum-UI 0.41.0 and the window has a theme picker. A new language is one file; a new theme is one file plus a run of Teknesyum-UI's theme generator. It writes nothing into a folder that already holds a project. |
 | `scripts/setup.js` | Machine setup: language, chime, private repository, projects folder. The statusline runs a copy of `bridge.js` in `~/.claude/teknesyum/`, so pruning old plugin versions never breaks it. `--host cursor\|gemini\|antigravity` wires the adapter into that host, `--remove` takes it out. |
 | `scripts/doctor.js` | Eight checks: node, git, version, hooks, statusline, cache, map, logs. `cache` compares the repo's hooks, scripts and strings with the installed plugin and names every file that is not live yet. |
 | `scripts/scan.js` | Eight read-only checks on the project itself: license surfaces, plan against the five-file threshold, handoff holes, documents against the version, test script, `trash/` references, stray temporary files against `tmp/`, map. Nothing written, no model, nothing into context; the profile only widens the document set. |

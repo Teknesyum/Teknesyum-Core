@@ -231,9 +231,11 @@ function isci(session, prompt) {
   return evet;
 }
 
+const YOL = /^\s*[`"'<]?(?:https?:\/\/\S+|[A-Za-z]:[\\/](?:[^\\/:*?"<>|\n]+[\\/])*[^\\/:*?"<>|\n]*\.\w{1,8}|(?:[A-Za-z]:|~|\.{1,2})?[\\/]?[^\s\\/:]+(?:[\\/][^\s\\/:]+)+[\\/]?)[`"'>]?\s*$/;
+
 function items(prompt) {
   if (EVENT.test(String(prompt || '')) || ISCI.test(String(prompt || ''))) return 0;
-  const lines = String(prompt || '').split(/\r?\n/).filter((l) => l.trim());
+  const lines = String(prompt || '').split(/\r?\n/).filter((l) => l.trim() && !YOL.test(l));
   if (lines.every((l) => CEVAP.test(l))) return 0;
   const listed = lines.filter((l) => LIST.test(l)).length;
   if (listed >= 2) return listed;
@@ -612,6 +614,23 @@ function ucAjan() {
   return ' ' + (m[require('./lib.js').lang()] || m.en);
 }
 
+const CODEX = /(^|[^\p{L}\d])codex(?![\p{L}\d]*[\\/])/iu;
+const AG = /(^|[^\p{L}\d])(antigravity|gemini|ag)(?=$|[^\p{L}\d\\/])/iu;
+
+function ekip(j, prompt) {
+  if (j._host && j._host !== 'claude') return '';
+  if (!CODEX.test(prompt) || !AG.test(prompt)) return '';
+  const mark = stateFile('ekip-' + String(j.session_id || 'none'));
+  if (fs.existsSync(mark)) return '';
+  try {
+    const d = path.join(require('./bus.js').busDir(j.cwd || process.cwd()), 'isler');
+    if (fs.readdirSync(d).some((f) => f.endsWith('.json'))) return '';
+  } catch {}
+  try { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, '1'); } catch {}
+  const m = require('../strings-is.json').ekip;
+  return (m[require('./lib.js').lang()] || m.en).replace('%S', path.join(__dirname, '..', 'scripts', 'is.js').replace(/\\/g, '/'));
+}
+
 function arastirma(j, prompt) {
   if (settings().arastirma === false || !j.transcript_path || prompt.trim().length < 12) return '';
   const cwd = j.cwd || process.cwd();
@@ -667,7 +686,7 @@ function handle(j) {
   say(j.session_id, shown);
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
-  const all = [para, ret, koken, yeni, is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
+  const all = [para, ret, koken, yeni, is ? '' : ekip(j, prompt), is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
   const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
@@ -678,4 +697,4 @@ function handle(j) {
 
 if (require.main === module) main(handle, { log: 'mod.js' });
 
-module.exports = { hazir, devirAl, HAZIR, arastirma, issues, proje, konu, ad, isAdi, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
+module.exports = { hazir, ekip, devirAl, HAZIR, arastirma, issues, proje, konu, ad, isAdi, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };

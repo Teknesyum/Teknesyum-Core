@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using Teknesyum.Theme;
 
 namespace Uygulama;
 
@@ -13,6 +14,8 @@ public partial class AnaPencere : Window
         InitializeComponent();
         Diller.ItemsSource = Dil.Hepsi;
         Diller.SelectedValue = Dil.Secili;
+        Temalar.ItemsSource = Tema.Hepsi;
+        Temalar.SelectedItem = Tema.Hepsi.First(t => t.Kimlik == Tema.Secili);
     }
 
     private void DosyaEkle(object sender, RoutedEventArgs e)
@@ -26,6 +29,11 @@ public partial class AnaPencere : Window
         Dil.Secili = (string)Diller.SelectedValue;
         Language = XmlLanguage.GetLanguage(Dil.Secili);
         Yenile();
+    }
+
+    private void TemaDegisti(object sender, SelectionChangedEventArgs e)
+    {
+        if (Temalar.SelectedItem is TemaBilgisi tema) Tema.Sec(tema.Kimlik);
     }
 
     private void Yenile()

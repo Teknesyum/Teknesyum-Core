@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './tema';
+import '../teknesyum-ui/react/theme.css';
+import '../teknesyum-ui/react/temalar.css';
 import './dil';
 import './app.css';
 import { App } from './App';

@@ -405,5 +405,12 @@ Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > pl
 - [x] D2. Ajan hızı: süre her kabulde ölçülüyor, limit tablosunda görünüyor ([ölçümler](isler/2026-12-28-uc-ajan-duzeni/yapim-notlari.md)).
 - [x] D3. Antigravity adı sahibin izniyle kancadan; kanca belirteci alamazsa masaüstü ajanı bir kez komut koşar. CLI'da ölçüldü (`ortam-yok`), masaüstü uygulamasında denenmedi. `kabul` onay dosyasını kararından tanıyor. Limit tablosu Codex'in onaysız kancalarını söylüyor.
 - [x] E. Proje iskeleti, Aşama A: sahip 2026-12-28'de onayladı. `scaffold.js iskelet <hedef>` ve dört şablon; hepsi bu makinede kilitli bağımlılıkla derlendi, açıldı, üçüncü dili gösterdi ([yapım notları](isler/2026-12-28-proje-iskeleti/yapim-notlari.md)).
-- [ ] E2. Proje iskeleti, Aşama B (tema değiştirme): sözleşme Teknesyum-UI'ye log olarak gitti; onun sürümünü bekliyor.
+- [x] E2. Proje iskeleti, Aşama B (tema değiştirme): Teknesyum-UI 0.41.0 ile bitti, bölüm AJ.
 - [x] F. Codex her sürümde kanca onayı istemez: kendi sürümü yalnız `release.js note --codex` ile yazılan notta taşınır (`adapters/codex/gerekli.json`). Güven özeti eklentinin bütün içeriğini kapsıyor; onayı atlatan sabit yükleyici reddedildi.
+
+## AJ. İskelet Aşama B: Teknesyum-UI 0.41.0 (2026-12-30)
+
+- [x] AJ1 0.41.0'ın ürettiği tema dosyaları şablonların içinde gelir; sürüm `scaffold.js` içinde sabit.
+- [x] AJ2 Dört kendi tema okuyucusu kalkar, anahtarlar sözleşme tablosuna göre değişir, pencereye tema seçici girer.
+- [x] AJ3 Kabul: dört hedef kilitli derlenir ve açılır; ikinci tema dosyası + `temapaket.js` ile açık pencerede seçilir.
+- [x] AJ4 Açık loglar: yol ve adres satırı iş sayılmaz, `is.js` limiti kendisi gösterir, üç ajan düzeni hatırlatılır, biten rapor açılışta duyurulur.

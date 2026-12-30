@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Teknesyum.Theme;
 
 namespace Uygulama;
 
@@ -10,7 +11,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Tema.Yukle(Resources);
+        Tema.Baslat();
         Dil.Yukle();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime masaustu)
             masaustu.MainWindow = new AnaPencere();

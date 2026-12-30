@@ -3422,7 +3422,6 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "rust-i18n",
- "serde_json",
  "sys-locale",
 ]
 

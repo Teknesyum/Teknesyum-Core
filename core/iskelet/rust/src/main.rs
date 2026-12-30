@@ -1,13 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod dil;
-mod tema;
+#[path = "../teknesyum-ui/rust/temalar.rs"]
+mod temalar;
 
 use gpui::{
     App, Bounds, ClickEvent, Context, FocusHandle, KeyBinding, Role, SharedString, Stateful,
     TitlebarOptions, Window, WindowBounds, WindowOptions, actions, div, prelude::*, px, size,
 };
-use tema::Tema;
+use temalar::{TEMALAR, Tema, tema_baslat, tema_sec};
 
 rust_i18n::i18n!("locales", fallback = "en");
 
@@ -39,7 +40,7 @@ fn dugme(
         .border_color(tema.renk("brand", "renk-1"))
         .focus_visible(move |s| s.border_color(odak))
         .bg(tema.renk("brand", "renk-1"))
-        .text_color(tema.renk("brand", "black"))
+        .text_color(tema.renk("on", "renk-1"))
         .cursor_pointer()
         .child(yazi)
         .on_click(basinca)
@@ -88,13 +89,25 @@ impl Render for Ana {
                         })
                     })),
             )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tema.olcu("space", "2"))
+                    .child(dil::metin("tema.sec", &[]))
+                    .children(TEMALAR.iter().map(|t| {
+                        dugme(format!("tema-{}", t.kimlik), t.ad.into(), tema, |_, _, cx| {
+                            tema_sec(t.kimlik, cx);
+                        })
+                    })),
+            )
     }
 }
 
 fn main() {
     dil::baslat();
     gpui_platform::application().run(|cx: &mut App| {
-        cx.set_global(Tema::yukle(cx));
+        tema_baslat(cx);
         cx.bind_keys([
             KeyBinding::new("tab", Sonraki, None),
             KeyBinding::new("shift-tab", Onceki, None),

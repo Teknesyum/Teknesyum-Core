@@ -3,6 +3,9 @@
     "ad": "Türkçe",
     "sec": "Dil"
   },
+  "tema": {
+    "sec": "Tema"
+  },
   "ana": {
     "selam": "Merhaba, {ad}",
     "ekle": "Dosya ekle",

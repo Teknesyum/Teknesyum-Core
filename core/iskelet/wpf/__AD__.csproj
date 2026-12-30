@@ -15,6 +15,7 @@
   <ItemGroup>
     <Page Remove="src\App.xaml" />
     <ApplicationDefinition Include="src\App.xaml" />
-    <Content Include="locales\*.json;theme\*.tokens.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="locales\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 </Project>

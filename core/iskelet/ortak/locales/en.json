@@ -3,6 +3,9 @@
     "ad": "English",
     "sec": "Language"
   },
+  "tema": {
+    "sec": "Theme"
+  },
   "ana": {
     "selam": "Hello, {ad}",
     "ekle": "Add file",

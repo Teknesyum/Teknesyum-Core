@@ -2,7 +2,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { main, t, banner, say } = require('./lib.js');
+const { main, t, banner, say, lang } = require('./lib.js');
 const loop = require('./loop.js');
 
 const WIPE = [
@@ -165,9 +165,17 @@ function forbid(j) {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: t(key),
+      permissionDecisionReason: neden(key, (j.tool_input || {}).command, j.cwd),
     },
   };
+}
+
+function neden(key, cmd, cwd) {
+  if (key !== 'yasak.root') return t(key);
+  const kotu = [...targets(String(cmd || ''))].find((x) => outside(x, cwd || process.cwd()) && !inTemp(x));
+  if (!kotu || expand(kotu) !== null) return t(key);
+  const m = require('../strings-is.json').degisken;
+  return t(key) + ' ' + (m[lang()] || m.en).replace('%P', kotu);
 }
 
 function decide(j) {

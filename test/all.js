@@ -760,15 +760,29 @@ function testIskelet() {
   const call = (t, dir, ad) => run(process.execPath, [SCAFFOLD, 'iskelet', t, '--ad', ad || 'Işık Ölçer', '--root', dir]);
   const lock = { web: 'package-lock.json', rust: 'Cargo.lock', wpf: 'packages.lock.json', avalonia: 'packages.lock.json' };
 
+  const yeni = {
+    web: ['teknesyum-ui/react/theme.css', 'teknesyum-ui/react/temalar.css', 'teknesyum-ui/react/temalar.ts'],
+    rust: ['teknesyum-ui/rust/temalar.rs'],
+    wpf: ['teknesyum-ui/wpf/temalar/Tema.cs', 'teknesyum-ui/wpf/temalar/neon.xaml'],
+    avalonia: ['teknesyum-ui/avalonia/temalar/Tema.cs', 'teknesyum-ui/avalonia/temalar/neon.axaml'],
+  };
   ok('the skeleton has four targets', targets().join() === 'avalonia,rust,web,wpf', targets().join());
   ok('a Turkish name gives a plain package name', slug('Işık Ölçer') === 'isik-olcer' && slug('3D Çizim') === 'app-3d-cizim');
   for (const t of targets()) {
     const dir = path.join(base, t);
     const r = call(t, dir);
     const files = r.status === 0 ? list(dir) : [];
-    const want = ['AGENTS.md', 'CLAUDE.md', '.gitignore', 'locales/en.json', 'locales/tr.json', 'theme/neon.tokens.json', 'tests/diller.mjs', lock[t]];
+    const want = ['AGENTS.md', 'CLAUDE.md', '.gitignore', 'locales/en.json', 'locales/tr.json', 'theme/neon.tokens.json', 'tests/diller.mjs', lock[t],
+      '.claude/teknesyum-ui.json', 'teknesyum-ui/temalar/liste.json', ...yeni[t]];
     ok('the ' + t + ' skeleton is whole', want.every((f) => files.includes(f)), r.stderr || files.join());
     ok('the ' + t + ' skeleton leaves no placeholder', files.length > 0 && !files.some((f) => /__(AD|SLUG)__/.test(f + fs.readFileSync(path.join(dir, f), 'utf8'))));
+    ok('the ' + t + ' skeleton pins Teknesyum-UI 0.41.0', files.includes('.claude/teknesyum-ui.json') && JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'teknesyum-ui.json'), 'utf8')).plugin === '0.41.0');
+    ok('the ' + t + ' skeleton has no theme reader of its own', files.length > 0 && !files.some((f) => /^src\/tema\.(ts|rs|cs)$/i.test(f)) &&
+      !files.filter((f) => f.startsWith('src/')).some((f) => /brand\.surface|--brand-|serde_json/.test(fs.readFileSync(path.join(dir, f), 'utf8'))));
+    ok('the ' + t + ' fonts are copied byte for byte', files.filter((f) => f.endsWith('.ttf')).every((f) => {
+      const kaynak = list(path.join(CORE, 'iskelet')).find((x) => path.basename(x) === path.basename(f));
+      return kaynak && fs.readFileSync(path.join(CORE, 'iskelet', kaynak)).equals(fs.readFileSync(path.join(dir, f)));
+    }));
     ok('the ' + t + ' notes are short', files.length > 0 && fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8').trimEnd().split('\n').length <= 20);
     const before = print(dir);
     ok('a second ' + t + ' run changes nothing', call(t, dir, 'Baska').status === 2 && print(dir) === before);
@@ -791,7 +805,9 @@ function testIskelet() {
   const text = fs.readFileSync(en, 'utf8');
   const check = () => run(process.execPath, [path.join(web, 'tests', 'diller.mjs')]);
   ok('matching languages pass', check().status === 0);
-  fs.writeFileSync(en, text.replace(/^.*"ekle".*\n/m, ''));
+  const eksik = JSON.parse(text);
+  delete eksik.ana.ekle;
+  fs.writeFileSync(en, JSON.stringify(eksik));
   const miss = check();
   ok('a missing key fails', miss.status === 1 && miss.stderr.includes('ana.ekle'), miss.stderr);
   fs.writeFileSync(en, text.replace('To {hedef}', 'To {yer}'));
@@ -1472,6 +1488,9 @@ function testJobs() {
   ok('one line is one job', mod.items('README düzelt ve push et') === 0);
   ok('a numbered list is counted', mod.items('şunlar:\n1. a\n2. b\n3) c') === 3);
   ok('short lines are counted as jobs', mod.items('neden reddediyor\nbide cursorda kullanılır mı\nadları ingilizce olsun') === 3);
+  ok('a file path is not a job', mod.items('C:\\a b\\x.md\nbunu düzelt ve bitir') === 0 && mod.items('docs/plan.md\nbunu düzelt') === 0);
+  ok('a web address is not a job', mod.items('https://github.com/a/b\nbunu incele') === 0);
+  ok('jobs next to a path are still counted', mod.items('core/x.js\nbunu düzelt\nşunu sil') === 2 && mod.items('README düzelt/yenile\npush et') === 2);
   ok('a pasted stack trace is not a list', mod.items('TypeError: x\n    at foo (a.js:1)\n    at bar (b.js:2)') === 0);
   ok('a pasted code block is not a list', mod.items('bak:\n```\nconst a = 1;\n```') === 0);
   ok('a task notification is not a prompt', mod.items('<task-notification>\n<result>\n- a\n- b\n- c\n</result>') === 0);
@@ -3019,6 +3038,7 @@ function main() {
     ['consult gate', testConsult],
     ['haiku', testHaiku],
     ['kapanis', testKapanis],
+    ['ekip', testEkip],
     ['sil', testSil],
     ['kural', testKural],
     ['trash', testCop],
@@ -3047,6 +3067,61 @@ function main() {
   process.stdout.write(pass + ' passed, ' + fail + ' failed\n');
   for (const f of failures) process.stdout.write('  FAIL ' + f + '\n');
   process.exit(fail ? 1 : 0);
+}
+
+function testEkip() {
+  const env = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = home();
+  const mod = require(path.join(CORE, 'hooks', 'mod.js'));
+  const dur = require(path.join(CORE, 'hooks', 'dur.js'));
+  const is = require(path.join(CORE, 'scripts', 'is.js'));
+  const yasak = require(path.join(CORE, 'hooks', 'yasak.js'));
+  const kok = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ekip-')));
+  const g = (...a) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: kok });
+  try {
+    const de = (s, id, host) => mod.ekip({ session_id: id, cwd: kok, _host: host }, s);
+    ok('ekip: naming both agents points to is.js once a session', /is\.js/.test(de('Codex ve Antigravity işi bölüşsün', 'e1')) && de('Codex ve Antigravity işi bölüşsün', 'e1') === '');
+    ok('ekip: one agent, a path or a worker host says nothing', de('Codex bitirdi', 'e2') === '' && de('.codex/ag ve docs/codex/x', 'e2') === '' && de('Codex ile Gemini', 'e2', 'codex') === '');
+    const uzun = 'Şu dosyaları oku ve sonucu yaz. '.repeat(12);
+    const el = (s, id) => dur.elden({ session_id: id, cwd: kok, last_assistant_message: s });
+    const elle = 'Codex\'e yapıştır:\n\n```\n' + uzun + '\n```\n';
+    ok('elden: a hand-written prompt for another agent is named once', /is\.js/.test(el(elle, 'd1')) && el(elle, 'd1') === '');
+    ok('elden: the short prompt and plain code pass', el('Codex\'e yapıştır:\n\n```\nKök: ' + kok + '\nGörevin: ' + uzun + '\n```\n', 'd2') === '' && el('Codex kancası böyle:\n\n```js\n' + uzun + '\n```\n', 'd2') === '');
+
+    g('init', '-q');
+    fs.writeFileSync(path.join(kok, '.gitignore'), '.claude/\n');
+    g('add', '-A');
+    g('commit', '-qm', 'ilk');
+    const now = Date.now();
+    const okuma = (kalan, source, at) => ({ source, at, windows: { short: { remaining: kalan, reset: now + 3600000 }, weekly: { remaining: 80, reset: now + 86400000 } } });
+    const oku = (kalan) => (a) => a === 'claude' ? okuma(50, 'manual', now - 2 * 3600000) : okuma(kalan, 'agy', now - 1000);
+    const tablo = is.run(['yeni', 'Limit Isi', 'codex', 'antigravity'], kok, oku(63));
+    ok('limit: opening a job for two agents prints the table', /antigravity/.test(tablo) && /63%/.test(tablo), tablo);
+    ok('limit: an old hand-written value is marked and the way to renew it is named', /bayat|stale/.test(tablo) && /get_usage/.test(tablo), tablo);
+    ok('limit: one agent gets no table', !/63%/.test(is.run(['yeni', 'Tek Is', 'codex'], kok, oku(63))));
+    const gorev = tablo.split('\n').find((x) => /gorev-01-codex\.md$/.test(x));
+    const rapor = gorev.replace('gorev-', 'rapor-');
+    fs.writeFileSync(gorev, ['Kök: ' + kok, 'Plan: yok', 'Taban: HEAD', 'Yazılacak: a.js', 'Kabul: node -e "0"', 'Boy: küçük', 'Rapor: ' + rapor].join('\n') + '\n\nMetin\n');
+    const bos = is.run(['gorev', gorev], kok, oku(0));
+    ok('limit: an empty agent gets a warning with the reset time', /0%/.test(bos) && /(Bu işe yetmiyor|Not enough).*\d{1,2}:\d{2}/.test(bos), bos);
+    ok('biten: nothing is announced before the report', is.biten(kok) === '');
+    ok('ekip: an open task needs no reminder', de('Codex ve Antigravity ne yaptı', 'e3') === '');
+    fs.writeFileSync(rapor, 'Durum: BİTTİ\n');
+    ok('biten: a finished report is announced with its path', is.biten(kok).includes('rapor-01-codex.md'), is.biten(kok));
+    const acilis = String(require(path.join(CORE, 'hooks', 'count.js')).handle({ hook_event_name: 'SessionStart', source: 'startup', cwd: kok, session_id: 's9' }));
+    ok('biten: the session start carries it', acilis.includes('rapor-01-codex.md'), acilis);
+    const yeter = is.run(['gorev', gorev], kok, oku(63));
+    ok('limit: enough left means no warning', /63%/.test(yeter) && !/yetmiyor|Not enough/.test(yeter), yeter);
+    ok('limit: an unread limit adds nothing', is.run(['gorev', gorev], kok, () => null).split('\n').length === 4);
+
+    const red = (c) => yasak.decide({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd: kok, session_id: 'y1', tool_input: { command: c } }).hookSpecificOutput;
+    const deg = red('rm -rf $p');
+    ok('a delete through an unknown variable stays shut and says why', deg.permissionDecision === 'deny' && deg.permissionDecisionReason.includes('$p'), deg.permissionDecisionReason);
+    ok('a plain outside path gets no variable note', !/variable|değişken/.test(red('rm -rf ../komsu').permissionDecisionReason));
+  } finally {
+    if (env === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = env;
+    sweep(kok);
+  }
 }
 
 function testIs() {
@@ -3190,7 +3265,7 @@ function testIs() {
   ok('worker prompt counts as no job list', mod.items(p) === 0 && mod.items(p.replace(/\n/g, '\r\n')) === 0);
   ok('ordinary prompts still count', mod.items('birinci işi yap\nikinci işi yap') === 2 && mod.items('- a\n- b\n- c') === 3);
   ok('a pasted worker answer counts as no job list', mod.items('BİTTİ\n' + rap(g1)) === 0 && mod.items('Durum: BİTTİ\n' + rap(g1) + '\nONAY\n' + path.join(klasor, 'onay-codex.md')) === 0);
-  ok('an answer with a request next to it still counts', mod.items('BİTTİ\n' + rap(g1) + '\nşunu da düzelt') === 3);
+  ok('an answer with a request next to it still counts', mod.items('BİTTİ\n' + rap(g1) + '\nşunu da düzelt') === 2);
   const sid = 'tkc-isci-' + process.pid;
   const son = { hook_event_name: 'Stop', session_id: sid, cwd: kok, last_assistant_message: 'BİTTİ\n' + rap(g1) };
   mod.handle({ hook_event_name: 'UserPromptSubmit', session_id: sid, cwd: kok, prompt: p });

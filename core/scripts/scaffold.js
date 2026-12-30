@@ -165,6 +165,8 @@ function writeLangLink() {
   );
 }
 
+const UI = '0.41.0';
+const SHARED = { wpf: ['ortak', 'ortak-net'], avalonia: ['ortak', 'ortak-net'] };
 const NEW_REPO = /^(\.git|\.gitignore|\.gitattributes|\.github|\.claude|\.vscode|\.idea|docs|(README|LICENSE|CHANGELOG|AGENTS|CLAUDE)(\..*)?)$/i;
 
 function skeletonDir() {
@@ -173,7 +175,7 @@ function skeletonDir() {
 
 function targets() {
   try {
-    return fs.readdirSync(skeletonDir()).filter((d) => d !== 'ortak').sort();
+    return fs.readdirSync(skeletonDir()).filter((d) => !d.startsWith('ortak')).sort();
   } catch {
     return [];
   }
@@ -203,10 +205,12 @@ function writeSkeleton() {
 
   const id = slug(name);
   const fill = (s) => s.replaceAll('__AD__', name).replaceAll('__SLUG__', id);
-  const files = new Map([['CLAUDE.md', '@AGENTS.md\n']]);
-  for (const part of ['ortak', target]) {
+  const load = (p) => (p.endsWith('.ttf') ? fs.readFileSync(p) : fill(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')));
+  const ui = { version: '1.1.0', plugin: UI, template: 'neon', off: false, targets: [target === 'web' ? 'react' : target] };
+  const files = new Map([['CLAUDE.md', '@AGENTS.md\n'], ['.claude/teknesyum-ui.json', JSON.stringify(ui, null, 2) + '\n']]);
+  for (const part of [...(SHARED[target] || ['ortak']), target]) {
     const from = path.join(skeletonDir(), part);
-    for (const f of walk(from)) files.set(fill(f.replace(/^_gitignore$/, '.gitignore').replace(/^_AGENTS/, 'AGENTS')), fill(fs.readFileSync(path.join(from, f), 'utf8')));
+    for (const f of walk(from)) files.set(fill(f.replace(/^_gitignore$/, '.gitignore').replace(/^_AGENTS/, 'AGENTS')), load(path.join(from, f)));
   }
   const kept = [];
   for (const [f, text] of files) {
@@ -218,7 +222,7 @@ function writeSkeleton() {
   return out([
     'Skeleton "' + target + '" written for ' + name + ': ' + (files.size - kept.length) + ' files in ' + dir,
     ...(kept.length ? ['Already there, left alone: ' + kept.join(', ')] : []),
-    'Commands are in AGENTS.md. A new language is one file in locales/.',
+    'Commands are in AGENTS.md. A new language is one file in locales/, a new theme one file in theme/.',
   ]);
 }
 

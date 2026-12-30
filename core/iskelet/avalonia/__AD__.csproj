@@ -15,6 +15,7 @@
     <PackageReference Include="Jeek.Avalonia.Localization" Version="[12.7.0]" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="locales\*.json;theme\*.tokens.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="locales\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets\Fonts\**" />
   </ItemGroup>
 </Project>

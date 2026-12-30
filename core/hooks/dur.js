@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
-const { main, read, merge, settings, stateFile, errorLog, t, banner, say, replyLang } = require('./lib.js');
+const { main, read, merge, settings, stateFile, errorLog, t, banner, say, replyLang, lang } = require('./lib.js');
 const count = require('./count.js');
 const { file, sum } = count;
 
@@ -335,11 +335,33 @@ function kart(j) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: t('dur.links').replace('%CWD', cwd) + '\n' + bad.map((p) => '- ' + p).join('\n') } };
 }
 
+const ALICI = /(^|[^\p{L}\d])(codex|antigravity|gemini|ag)(?=$|[^\p{L}\d])/iu;
+const TASI = /yapıştır|ilet|gönder|istem|prompt|paste|send|\bver\b/iu;
+
+function elden(j) {
+  if (j._host && j._host !== 'claude') return '';
+  const s = son(j);
+  if (!s.includes('```')) return '';
+  let once = 0;
+  let var_ = false;
+  for (const m of s.matchAll(/^[ \t]*```([^\n]*)\n([\s\S]*?)^[ \t]*```/gm)) {
+    const giris = s.slice(once, m.index).split('\n').filter((l) => l.trim()).slice(-2).join('\n');
+    once = m.index + m[0].length;
+    if (/^(?:text|txt|md|markdown)?$/i.test(m[1].trim()) && m[2].trim().length > 200 && !/^\s*Kök:[^\n]+\n\s*Görevin:/.test(m[2]) && ALICI.test(giris) && TASI.test(giris)) var_ = true;
+  }
+  if (!var_) return '';
+  const mark = stateFile('elden-' + String(j.session_id || 'none'));
+  if (fs.existsSync(mark)) return '';
+  try { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, '1'); } catch {}
+  const m = require('../strings-is.json').elden;
+  return (m[lang()] || m.en).replace('%S', path.join(__dirname, '..', 'scripts', 'is.js').replace(/\\/g, '/'));
+}
+
 function decide(j) {
   if (j.hook_event_name !== 'Stop') return null;
   if (j.stop_hook_active) return null;
   const is = !!read(stateFile('isci-' + String(j.session_id || 'none')));
-  const why = [olgu(j), cubuk(j), baglanti(j), is ? '' : yalin(j), ayirici(j), sira(j), sil(j), jobs(j), is ? '' : require('./defter.js').short(j), evidence(j), ui(j), language(j), is ? '' : kapanis(j)].filter(Boolean);
+  const why = [olgu(j), cubuk(j), baglanti(j), is ? '' : yalin(j), ayirici(j), sira(j), sil(j), jobs(j), is ? '' : require('./defter.js').short(j), evidence(j), ui(j), language(j), is ? '' : kapanis(j), is ? '' : elden(j)].filter(Boolean);
   return why.length ? { decision: 'block', reason: why.join('\n\n') + '\n\n' + t('dur.yalniz') } : null;
 }
 
@@ -354,4 +376,4 @@ function stop(j) {
 
 if (require.main === module) main(stop);
 
-module.exports = { yalin, ayirici, baglanti, kart, hedef, acilmaz, cubuk, CUBUK, olgu, ui, shot, stop, decide, sira, sil, kapanis, proven, off, code, jobs, english, language, CODE };
+module.exports = { elden, yalin, ayirici, baglanti, kart, hedef, acilmaz, cubuk, CUBUK, olgu, ui, shot, stop, decide, sira, sil, kapanis, proven, off, code, jobs, english, language, CODE };

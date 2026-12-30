@@ -236,6 +236,10 @@ function opening(j, cwd) {
     bus.ping(cwd, host, j.session_id || 'none');
     const es = bus.peerLine(cwd, host, j.session_id || 'none');
     if (es) lines.push(es);
+    if (host === 'claude' && fs.existsSync(path.join(bus.busDir(cwd), 'isler'))) {
+      const biten = require('../scripts/is.js').biten(cwd);
+      if (biten) lines.push(biten);
+    }
   } catch {}
   const eski = BANNER + t('banner.start').split('%V')[0];
   const son = t('banner.start').split('%V')[1];

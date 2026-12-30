@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { seciliTema, temalar, temaSec } from '../teknesyum-ui/react/temalar';
 import { diller } from './dil';
 
 export function App() {
   const { t, i18n } = useTranslation();
   const [sayi, setSayi] = useState(1);
+  const [tema, setTema] = useState(seciliTema);
 
   return (
     <main>
@@ -20,6 +22,16 @@ export function App() {
           {diller.map((dil) => (
             <option key={dil} value={dil} lang={dil}>
               {t('dil.ad', { lng: dil })}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t('tema.sec')}
+        <select value={tema} onChange={(e) => temaSec(e.target.value) && setTema(e.target.value)}>
+          {temalar.map((secenek) => (
+            <option key={secenek.kimlik} value={secenek.kimlik}>
+              {secenek.ad}
             </option>
           ))}
         </select>

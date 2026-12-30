@@ -17,6 +17,7 @@ const DEFAULTS = {
   antigravity: { model: 'Neon', effort: 'medium' },
 };
 const MAX_AGE = 5 * 60 * 60 * 1000;
+const STALE = 60 * 60 * 1000;
 const TIMEOUT = 10000;
 const WIN = process.platform === 'win32';
 const UUID = /[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i;
@@ -360,6 +361,42 @@ function estimates(rows, agent, size, key, selected) {
   return count < 3 ? null : median;
 }
 
+const stale = (reading, now) => reading?.source === 'manual' && now - reading.at > STALE;
+
+function saat(at, now) {
+  const d = new Date(at);
+  const s = d.toLocaleTimeString(lang(), { hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toDateString() === new Date(now).toDateString() ? s : d.toLocaleDateString(lang(), { day: 'numeric', month: 'short' }) + ' ' + s;
+}
+
+function line(agent, reading, size, now = Date.now()) {
+  const seen = WINDOWS.filter((key) => current(reading, key, now));
+  if (!seen.length) return '';
+  const number = new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 });
+  const rows = Array.from(reverseLines(sampleFile()), json);
+  const parts = seen.map((key) => {
+    const w = reading.windows[key];
+    return say(key) + ' ' + number.format(w.remaining) + '%' + (Number.isFinite(w.reset) ? ' (' + say('opens', { T: saat(w.reset, now) }) + ')' : '');
+  });
+  const short = seen.find((key) => reading.windows[key].remaining <= (estimates(rows, agent, size, key) ?? 0));
+  let s = say('left', { A: agent, L: parts.join(', ') + (stale(reading, now) ? ', ' + say('stale') : '') });
+  if (short) {
+    const reset = reading.windows[short].reset;
+    s += '\n' + (Number.isFinite(reset) ? say('short_', { T: saat(reset, now) }) : say('shortNo'));
+  }
+  return s;
+}
+
+function board(readLimit = readBestEffort, size) {
+  const readings = Object.fromEntries(AGENTS.map((agent) => [agent, readLimit(agent)]));
+  const now = Date.now();
+  const rows = size ? Array.from(reverseLines(sampleFile()), json) : [];
+  const c = readings.claude;
+  const own = stale(c, now) || !WINDOWS.some((key) => current(c, key, now));
+  return table(readings, size, rows, now) + (own ? '\n\n' + say('own') : '') +
+    (readings.codex?.untrusted ? '\n\n' + say('untrusted') : '');
+}
+
 function table(readings, size, rows, now) {
   const number = new Intl.NumberFormat(lang(), { maximumFractionDigits: 4 });
   const lines = [['agent', 'window', 'remaining', 'age', 'reset', 'source'].map((key) => say(key))];
@@ -370,7 +407,7 @@ function table(readings, size, rows, now) {
       const w = reading?.windows?.[key];
       const line = [
         agent, say(key), current(reading, key, now) ? number.format(w.remaining) + '%' : say('unknown'),
-        w && Number.isFinite(reading.at) ? say('minutes', { N: Math.max(0, Math.floor((now - reading.at) / 60000)) }) : '—',
+        w && Number.isFinite(reading.at) ? say('minutes', { N: Math.max(0, Math.floor((now - reading.at) / 60000)) }) + (stale(reading, now) ? ', ' + say('stale') : '') : '—',
         Number.isFinite(w?.reset) ? new Date(w.reset).toISOString().replace('T', ' ').slice(0, 19) : '—',
         w ? say(reading.source) : '—',
       ];
@@ -395,13 +432,11 @@ function command(args, size, readLimit = readBestEffort, resets = {}) {
   }
   if (Object.values(resets).some((value) => value !== undefined) ||
       (size !== undefined && !Object.hasOwn(SIZES, size))) return { error: say('usage') };
-  const readings = Object.fromEntries(AGENTS.map((agent) => [agent, readLimit(agent)]));
-  const rows = size ? Array.from(reverseLines(sampleFile()), json) : [];
-  return { text: table(readings, size, rows, Date.now()) + (readings.codex?.untrusted ? '\n\n' + say('untrusted') : '') };
+  return { text: board(readLimit, size) };
 }
 
 if (require.main === module) {
   liveCodex().then((result) => process.stdout.write(JSON.stringify(result))).catch(() => { process.exitCode = 1; });
 }
 
-module.exports = { command, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };
+module.exports = { command, line, board, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };

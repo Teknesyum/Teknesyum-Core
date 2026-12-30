@@ -1,0 +1,11 @@
+{
+  "varsayilan": "neon",
+  "temalar": [
+    {
+      "kimlik": "neon",
+      "ad": "neon",
+      "koyu": true,
+      "kaynak": "theme/neon.tokens.json"
+    }
+  ]
+}

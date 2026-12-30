@@ -199,7 +199,8 @@ function gorev(file, opt) {
   const once = opt.readLimit(g.ajan);
   const at = Date.now();
   write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
-  return istem(g);
+  const kalan = limit.line(g.ajan, once, g.a.Boy);
+  return istem(g) + (kalan ? '\n\n' + kalan : '');
 }
 
 function alanDisi(kok, top, r) {
@@ -268,7 +269,7 @@ function birak(file) {
   return say('birakildi', { F: abs });
 }
 
-function yeni(ad, ajanlar, cwd) {
+function yeni(ad, ajanlar, cwd, readLimit) {
   const kok = bus.root(cwd);
   const slug = String(ad || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!slug) ret('kullanim');
@@ -294,7 +295,16 @@ function yeni(ad, ajanlar, cwd) {
     }), { encoding: 'utf8', flag: 'wx' });
     out.push(f);
   }
+  if (new Set(ajanlar).size > 1) out.push('', limit.board(readLimit));
   return out.join('\n');
+}
+
+function biten(cwd) {
+  const list = aciklar(bus.root(cwd)).filter((r) => {
+    const s = text(r.rapor);
+    return s !== null && ozet(r.rapor) !== r.raporOz && sonuc(r.rapor, s);
+  });
+  return list.length ? say('biten', { L: list.map((r) => r.ajan + ' ' + slash(r.rapor)).join(', ') }) : '';
 }
 
 function durum(cwd) {
@@ -316,7 +326,7 @@ function run(argv, cwd, readLimit = limit.readBestEffort) {
   const effort = (bayrak.find((x) => x.startsWith('--caba=')) || '').slice(7);
   if (cmd === 'durum') return durum(cwd);
   if (!a) ret('kullanim');
-  if (cmd === 'yeni') return yeni(a, rest, cwd);
+  if (cmd === 'yeni') return yeni(a, rest, cwd, readLimit);
   const f = path.resolve(cwd, a);
   if (cmd === 'ozet') return ozet(f) || ret('dosyaYok', { F: f });
   if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model, effort, readLimit });
@@ -335,4 +345,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { run, ozet, onaylar, Ret };
+module.exports = { run, biten, ozet, onaylar, Ret };

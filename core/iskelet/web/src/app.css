@@ -1,15 +1,15 @@
 body {
   margin: 0;
-  background: var(--brand-surface);
-  color: var(--role-text);
-  font: var(--size-fs-2) / 1.6 var(--font-sans);
+  background: var(--tk-surface);
+  color: var(--tk-text);
+  font: var(--tk-fs-2) / 1.6 var(--font-sans);
 }
 
 main {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--tk-sp-3);
   justify-items: start;
-  padding: var(--space-5);
+  padding: var(--tk-sp-5);
 }
 
 h1,
@@ -18,26 +18,26 @@ p {
 }
 
 h1 {
-  font-size: var(--size-fs-4);
+  font-size: var(--tk-fs-4);
 }
 
 label {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--tk-sp-2);
 }
 
 button,
 select {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--tk-sp-2) var(--tk-sp-3);
   border: 0;
-  border-radius: var(--shape-r);
-  background: var(--brand-renk-1);
-  color: var(--brand-black);
+  border-radius: var(--tk-r);
+  background: var(--tk-renk-1);
+  color: var(--tk-on-renk-1);
   font: inherit;
 }
 
 :focus-visible {
-  outline: var(--shape-focus-w) solid var(--role-text);
-  outline-offset: var(--shape-focus-w);
+  outline: var(--tk-focus-w) solid var(--tk-text);
+  outline-offset: var(--tk-focus-w);
 }
