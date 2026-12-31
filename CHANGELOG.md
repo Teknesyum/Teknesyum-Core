@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.98.2
+
+- Read Claude's limit again before every handout, print the limit table for a single agent too, and start Codex sessions without the status summary line
+
 ## v0.98.1
 
 - A greeting no longer becomes the session name: the session is called `--- Sohbet` until the first real request gives the topic.
