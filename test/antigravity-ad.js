@@ -30,6 +30,11 @@ function runTests({ ok, sweep }) {
     ok('antigravity: first session gets per-app T0 title', ad1 && ad1.title === '--- DenemeProje T0', JSON.stringify(ad1));
     ok('antigravity: PreInvocation output stays strictly within schema', !('sessionTitle' in r1) && (!r1.injectSteps || Array.isArray(r1.injectSteps)), JSON.stringify(r1));
 
+    const soz = (id, text) => JSON.stringify(host.antigravity('PreInvocation', { conversationId: id, cwd: repo, invocationNum: 0, lastUserInput: text }));
+    ok('antigravity: asking for the dashes brings the name format', /--- <(Proje|Project)> T0/.test(soz('ag-b1', 'isminin başına --- da ekle')));
+    ok('antigravity: other prompts carry no name format', !/<(Proje|Project)> T0/.test(soz('ag-b2', 'adres satırını düzelt')));
+    ok('antigravity: a request to report to Core names log.js', /log\.js/.test(soz('ag-b3', "core'a rapor sun")));
+
     const t0Files = fs.readdirSync(path.join(cfg, 'teknesyum')).filter((f) => /^t0-.*-antigravity\.json$/.test(f));
     ok('antigravity: T0 seat is stored under antigravity host suffix', t0Files.length === 1, JSON.stringify(t0Files));
 

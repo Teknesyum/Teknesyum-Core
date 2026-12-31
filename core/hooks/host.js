@@ -139,6 +139,8 @@ function agyPrompt(raw) {
   return '';
 }
 
+const AGY_AD = /(?<!\p{L})(?:ad|ism|isim|başlı[kğ]|title|name)\p{L}*[^\n]{0,40}(?:---|T0)|(?:---|T0)[^\n]{0,40}(?<!\p{L})(?:ad|ism|isim|başlı[kğ]|title|name)\p{L}*/iu;
+
 function antigravity(ev, raw) {
   const lib = require('./lib.js');
   const session = String(raw.conversationId || 'none');
@@ -176,6 +178,10 @@ function antigravity(ev, raw) {
       const out = load('mod').handle({ ...base, hook_event_name: 'UserPromptSubmit', prompt });
       ctx = [ctx, context(out)].filter(Boolean).join('\n\n');
       try { ctx = [ctx, load('agy-ad').apply(session, title(out), /[\\/]antigravity[\\/]/.test(base.transcript_path))].filter(Boolean).join('\n\n'); } catch {}
+    }
+    if (prompt && prompt !== st.prompt && AGY_AD.test(prompt)) {
+      const b = require('../strings-agy.json').bicim;
+      ctx = [ctx, b[lib.lang()] || b.en].filter(Boolean).join('\n\n');
     }
     lib.write(pend, { prompt: prompt || st.prompt || '' });
     return steps(ctx);

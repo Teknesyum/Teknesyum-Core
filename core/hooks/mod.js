@@ -115,11 +115,11 @@ function fable(text) {
   return q ? head + '\n' + t('mod.fableAsk').replace('%Q', q) : head;
 }
 
-const REPORT = /(?:^|[^\p{L}])(core|teknesyum)(?:['’]?(?:a|e|ya|ye))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir)|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(core|teknesyum)\b/iu;
+const REPORT = /(?:^|[^\p{L}])(core|teknesyum)(?:['’]?(?:a|e|ya|ye))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir|(?:rapor|log)\s+(?:sun|yaz|aç|gönder|bırak)(?!m[ıiae]))|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(core|teknesyum)\b/iu;
 
-const UI_REPORT = /(?:^|[^\p{L}])(teknesyum-ui|ui)(?:['’]?(?:a|e|ya|ye|ı|i|yı|yi))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir)|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(teknesyum-)?ui\b/iu;
+const UI_REPORT = /(?:^|[^\p{L}])(teknesyum-ui|ui)(?:['’]?(?:a|e|ya|ye|ı|i|yı|yi))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir|(?:rapor|log)\s+(?:sun|yaz|aç|gönder|bırak)(?!m[ıiae]))|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(teknesyum-)?ui\b/iu;
 
-const BASE_REPORT = /(?:^|[^\p{L}])(teknesyum-base|base)(?:['’]?(?:a|e|ya|ye))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir)|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(teknesyum-)?base\b/iu;
+const BASE_REPORT = /(?:^|[^\p{L}])(teknesyum-base|base)(?:['’]?(?:a|e|ya|ye))?\s+(?:\S+\s+){0,2}?(raporla|logla|bildir|(?:rapor|log)\s+(?:sun|yaz|aç|gönder|bırak)(?!m[ıiae]))|\b(report|log)\s+(?:\S+\s+){0,2}?to\s+(teknesyum-)?base\b/iu;
 
 const QUOTED = /(raporla|logla|bildir)['’"”]?\s+(de(diğim|diğin|rsem|yince|mek|dim|r)|diye|sözü|komutu)/iu;
 

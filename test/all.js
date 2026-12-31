@@ -154,7 +154,10 @@ function testBekle() {
     ok('bekle: a failed job says so', B.sonuc({ ...is, id: 'bq5' }) === 'failed' && B.sonuc(is) === 'completed' && B.sonuc({ ...is, id: 'bq6' }) === '');
     const rap = B.kaydet({ session_id: 's7', transcript_path: tr, tool_input: { command: 'node "C:/x/scripts/is.js" bekle' }, tool_response: { backgroundTaskId: 'bq7' } });
     fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq7</task-id>\\n<status>completed</status></task-notification>"}}\n');
-    ok('bekle: waiting for reports announces its end however short', rap.rapor === true && B.son(rap) !== '');
+    ok('bekle: waiting for reports sends nothing, Claude answers instead', rap.rapor === true && B.son({ ...rap, at: Date.now() - 6 * 60000 }) === '');
+    const ara1 = B.toast('A', "it's", 'bq4', false), son1 = B.toast('A', 'b', 'bq4', true);
+    ok('bekle: every notification is silent and replaces the last one of its job', [ara1, son1].every((x) => /'silent','true'/.test(x) && /Tag='bq4'/.test(x)) && ara1.includes("it''s"));
+    ok('bekle: only the end pops up', /SuppressPopup=\$true/.test(ara1) && /SuppressPopup=\$false/.test(son1));
     const eski = B.kaydet({ session_id: 's3', transcript_path: tr, tool_input: { command: 'x' }, tool_response: { backgroundTaskId: 'bq9' } });
     fs.writeFileSync(B.dosya('s3'), JSON.stringify([{ ...eski, at: Date.now() - 13 * 3600000 }]));
     ok('bekle: a job older than twelve hours is dropped', B.durum('s3') === '');
@@ -2764,6 +2767,10 @@ function testReport() {
   const uo = mod.handle({ hook_event_name: 'UserPromptSubmit', prompt: "bunu ui'a raporla", cwd: os.tmpdir(), session_id: 'tkc-rap-ui-' + process.pid });
   const uctx = uo ? JSON.parse(uo).hookSpecificOutput.additionalContext : '';
   ok('a ui report gets the recipe with --to ui and names teknesyum-ui', /log\.js" write --to ui /.test(uctx) && /teknesyum-ui/.test(uctx) && !/Teknesyum Core/.test(uctx), uctx);
+  for (const p of ["core'a rapor sun", "bunu core'a log yaz"])
+    ok('"' + p + '" reports to Core', mod.wanted(p) === 'core', mod.wanted(p));
+  for (const p of ['core rapor yazmıyor mu', "core'a rapor yazma"])
+    ok('"' + p + '" is not a report', mod.wanted(p) === '', mod.wanted(p));
   for (const p of ["bunu base'e raporla", 'base e raporla', "teknesyum-base'e bildir", 'report this to base'])
     ok('"' + p + '" reports to the base repo', mod.wanted(p) === 'base', mod.wanted(p));
   for (const p of ['database e raporla', 'core a raporla ui a raporla base e raporla dediğimde tam anlaşılmıyor', "'ui a raporla' diye yazınca ne oluyor"])

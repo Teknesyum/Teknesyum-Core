@@ -110,33 +110,39 @@ function durum(sid) {
   return 'Background jobs still running (tell the owner in one line if they ask what you are waiting on): ' + list.map(satir).join(' | ');
 }
 
-function bildir(baslik, metin) {
-  if (process.env.TEKNESYUM_BEKLE_SESSIZ) return false;
+function toast(baslik, metin, id, acilir) {
   const q = (s) => String(s).replace(/'/g, "''");
-  if (process.platform === 'win32') {
-    const ps = "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]|Out-Null;" +
-      "$x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);" +
-      "$t=$x.GetElementsByTagName('text');$t.Item(0).InnerText='" + q(baslik) + "';$t.Item(1).InnerText='" + q(metin) + "';" +
-      "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($x))";
-    return spawnSync('powershell', ['-NoProfile', '-Command', ps], { stdio: 'ignore', windowsHide: true, timeout: 15000 }).status === 0;
-  }
-  if (process.platform === 'darwin') return spawnSync('osascript', ['-e', 'display notification "' + metin.replace(/"/g, "'") + '" with title "' + baslik.replace(/"/g, "'") + '"'], { stdio: 'ignore', timeout: 15000 }).status === 0;
-  return spawnSync('notify-send', [baslik, metin], { stdio: 'ignore', timeout: 15000 }).status === 0;
+  return "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]|Out-Null;" +
+    "$x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);" +
+    "$t=$x.GetElementsByTagName('text');$t.Item(0).InnerText='" + q(baslik) + "';$t.Item(1).InnerText='" + q(metin) + "';" +
+    "$a=$x.CreateElement('audio');$a.SetAttribute('silent','true');[void]$x.DocumentElement.AppendChild($a);" +
+    "$n=[Windows.UI.Notifications.ToastNotification]::new($x);$n.Tag='" + q(id).slice(0, 16) + "';$n.Group='tkc';" +
+    "$n.SuppressPopup=$" + !acilir + ";$n.ExpirationTime=[DateTimeOffset]::Now.AddHours(1);" +
+    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($n)";
+}
+
+function bildir(baslik, metin, id, acilir) {
+  if (process.env.TEKNESYUM_BEKLE_SESSIZ || settings().bekleBildir === false) return false;
+  const kos = (cmd, args) => spawnSync(cmd, args, { stdio: 'ignore', windowsHide: true, timeout: 15000 }).status === 0;
+  if (process.platform === 'win32') return kos('powershell', ['-NoProfile', '-Command', toast(baslik, metin, id, acilir)]);
+  if (!acilir) return false;
+  if (process.platform === 'darwin') return kos('osascript', ['-e', 'display notification "' + metin.replace(/"/g, "'") + '" with title "' + baslik.replace(/"/g, "'") + '"']);
+  return kos('notify-send', ['-u', 'low', baslik, metin]);
 }
 
 function tur(sid, id) {
   const is = acik(sid).find((x) => x.id === id);
   if (!is) return '';
   const metin = satir(is);
-  bildir('Teknesyum Core · ' + soz().baslik, metin);
+  bildir('Teknesyum Core · ' + soz().baslik, metin, is.id, false);
   return metin;
 }
 
 function son(is) {
   const s = sonuc(is);
-  if (!s || (!is.rapor && Date.now() - is.at < ILK)) return '';
+  if (!s || is.rapor || Date.now() - is.at < ILK) return '';
   const metin = satir(is);
-  bildir('Teknesyum Core · ' + soz()[s], metin);
+  bildir('Teknesyum Core · ' + soz()[s], metin, is.id, true);
   return soz()[s] + ' · ' + metin;
 }
 
@@ -158,4 +164,4 @@ function izle(sid, id) {
 
 if (require.main === module && process.argv[2] === 'izle') izle(process.argv[3], process.argv[4]);
 
-module.exports = { kaydet, acik, durum, satir, tur, son, sonuc, bitti, cikti, sonSatir, dosya };
+module.exports = { kaydet, acik, durum, satir, tur, son, sonuc, toast, bildir, bitti, cikti, sonSatir, dosya };
