@@ -363,6 +363,8 @@ function estimates(rows, agent, size, key, selected) {
 
 const stale = (reading, now) => reading?.source === 'manual' && now - reading.at > STALE;
 
+const old = (reading, now = Date.now()) => stale(reading, now) && WINDOWS.some((key) => reading.windows?.[key]);
+
 function saat(at, now) {
   const d = new Date(at);
   const s = d.toLocaleTimeString(lang(), { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -439,4 +441,4 @@ if (require.main === module) {
   liveCodex().then((result) => process.stdout.write(JSON.stringify(result))).catch(() => { process.exitCode = 1; });
 }
 
-module.exports = { command, line, board, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };
+module.exports = { command, line, board, old, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };

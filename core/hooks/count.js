@@ -243,7 +243,7 @@ function opening(j, cwd) {
   } catch {}
   const eski = BANNER + t('banner.start').split('%V')[0];
   const son = t('banner.start').split('%V')[1];
-  if (j.source !== 'compact') say(j.session_id, parts.join(' · '), (l) => l.startsWith(eski) && l.includes(son));
+  if (j.source !== 'compact' && j._host !== 'codex') say(j.session_id, parts.join(' · '), (l) => l.startsWith(eski) && l.includes(son));
   if (!lines.length) return '';
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } });
 }

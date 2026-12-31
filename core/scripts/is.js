@@ -160,6 +160,18 @@ function istem(g) {
   return say('istem', { K: path.resolve(g.a['Kök']), G: g.file });
 }
 
+function taze(readLimit) {
+  if (limit.old(readLimit('claude'))) ret('limitEski');
+}
+
+function damga(g) {
+  const n = new Date();
+  const iki = (x) => String(x).padStart(2, '0');
+  const satir = 'Limit: ' + say('okundu', { T: [n.getFullYear(), iki(n.getMonth() + 1), iki(n.getDate())].join('-') + ' ' + iki(n.getHours()) + ':' + iki(n.getMinutes()) });
+  g.metin = /^Limit:.*$/m.test(g.metin) ? g.metin.replace(/^Limit:[^\r\n]*/m, satir) : g.metin.replace(/^(\s*Boy\s*:[^\r\n]*)(\r?\n)/m, '$1$2' + satir + '$2');
+  fs.writeFileSync(g.file, g.metin, 'utf8');
+}
+
 function gorev(file, opt) {
   const g = oku(file);
   const kok = g.a['Kök'];
@@ -193,10 +205,12 @@ function gorev(file, opt) {
     const kir = kirli(top).filter((f) => kapsar(yaz, f));
     if (kir.length) ret('kirli', { L: kir.join(', ') });
   }
+  taze(opt.readLimit);
+  const once = opt.readLimit(g.ajan);
+  if (once) damga(g);
   const foto_ = eski ? eski.foto : foto(top);
   bus.seal(kok);
   if (!eski) limit.clearStart(g.file);
-  const once = opt.readLimit(g.ajan);
   const at = Date.now();
   write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
   const kalan = limit.line(g.ajan, once, g.a.Boy);
@@ -275,6 +289,7 @@ function yeni(ad, ajanlar, cwd, readLimit) {
   if (!slug) ret('kullanim');
   const kotu = ajanlar.find((a) => !AJANLAR.includes(a));
   if (kotu) ret('ajan', { F: kotu, L: AJANLAR.join(', ') });
+  if (ajanlar.length) taze(readLimit);
   const isler = path.join(kok, 'docs', 'isler');
   let var_ = [];
   try { var_ = fs.readdirSync(isler).filter((d) => d === slug || d.replace(/^\d{4}-\d{2}-\d{2}-/, '') === slug).sort(); } catch {}
@@ -295,7 +310,7 @@ function yeni(ad, ajanlar, cwd, readLimit) {
     }), { encoding: 'utf8', flag: 'wx' });
     out.push(f);
   }
-  if (new Set(ajanlar).size > 1) out.push('', limit.board(readLimit));
+  if (ajanlar.length) out.push('', limit.board(readLimit));
   return out.join('\n');
 }
 

@@ -516,7 +516,9 @@ Claude'u bu yolda dört kısa satır tutar, her biri yalnız yeri gelince çıka
 Codex ile Antigravity'yi birlikte anan istem `is.js`'i gösterir (oturumda bir kez); başka ajana
 elle yazılmış uzun istem tur sonunda bir kez geri çevrilir; `gorev` seçilen ajanın kalan
 limitini, işe yetmiyorsa sıfırlanma saatini de yazar; biten rapor oturum açılışında yoluyla
-duyurulur. `yeni`, iki ya da daha çok ajana iş açarken limit tablosunu basar.
+duyurulur. `yeni`, bir ajana iş açtığında limit tablosunu basar. Claude değeri bir saatten
+eskiyse `yeni` de `gorev` de değer yeniden okunana kadar durur; görev dosyasında yüzdeler değil
+yalnız okuma saati kalır. Codex oturumu durum özeti satırı olmadan açılır.
 
 `node core/scripts/bus.js limit` 5 saatlik ve haftalık limitten kalanı gösterir. Codex kendi
 uygulama sunucusundan, Antigravity `agy usage --json` ile okunur; ikisi de token harcamaz.

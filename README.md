@@ -529,7 +529,9 @@ names both Codex and Antigravity while no task is open points to `is.js` (once a
 long prompt for another agent written by hand is sent back once at the end of the turn; `gorev`
 adds what the chosen agent has left, and the reset time when that is not enough for the task;
 a finished report is announced with its path when a session starts. `yeni` prints the limit
-table when it opens a job for two or more agents.
+table whenever it opens a job for an agent. A Claude value over an hour old stops both `yeni`
+and `gorev` until it is read again, and the task file keeps the time of the reading, not the
+percentages. Codex sessions start without the status summary line.
 
 `node core/scripts/bus.js limit` shows what is left of the 5-hour and weekly limits. Codex is
 read from its app server and Antigravity from `agy usage --json`; both cost no tokens. Claude's

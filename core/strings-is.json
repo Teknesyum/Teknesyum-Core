@@ -19,6 +19,8 @@
   "cakisma": {"en":"%F also belongs to an open task: %G. Queue it, or drop that one with birak.","tr":"%F açık bir görevin de alanı: %G. Sıraya koy ya da ötekini birak ile kapat."},
   "kirli": {"en":"Uncommitted changes inside Yazılacak: %L","tr":"Yazılacak alanında commit'lenmemiş değişiklik var: %L"},
   "ikinciRet": {"en":"Rejected twice. Finish it yourself or ask the owner.","tr":"Görev iki kez reddedildi. İşi kendin bitir ya da sahibe sor."},
+  "limitEski": {"en":"Claude's limit value is over an hour old. Read it again before handing out work: on the desktop call mcp__ccd_session_mgmt__get_usage, then bus.js limit claude <5h left> <week left>. If it cannot be read: bus.js limit claude yok.","tr":"Claude'un limit değeri bir saatten eski. İş dağıtmadan önce yeniden oku: masaüstünde mcp__ccd_session_mgmt__get_usage aracını çağır, sonra bus.js limit claude <5 saat kalan> <hafta kalan>. Okunamıyorsa: bus.js limit claude yok."},
+  "okundu": {"en":"read %T","tr":"okundu %T"},
   "istem": {"en":"Kök: %K\nGörevin: %G\nRead the file, do it, put the report where it says.\nWhen done, tell me only the status and the full path of the report.","tr":"Kök: %K\nGörevin: %G\nDosyayı oku, yap, raporu orada yazan yola koy.\nBitince bana yalnız durumu ve raporun tam yolunu yaz."},
   "kayitYok": {"en":"This task was never sent out, or is already closed.","tr":"Bu görev hiç çıkmamış ya da kapanmış."},
   "gorevDegisti": {"en":"The task file changed after it was sent out; read it, then run gorev again.","tr":"Görev dosyası gönderildikten sonra değişmiş; oku, sonra gorev'i yeniden koş."},
