@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.99.2
+
+- Claude plays a soft sound when its turn ends, except while a background job is still running or in headless runs; mute it with events.done.muted
+
 ## v0.99.1
 
 - Core no longer sends desktop notifications: when a background job ends, Claude wakes and reports in the chat. In Antigravity, asking for the --- session name now brings its format, and phrases such as 'core'a rapor sun' bring the log command.
