@@ -1,9 +1,10 @@
 Kök: C:\Users\Administrator\Desktop\Projeler\Teknesyum-Core
-Plan: yok
+Plan: 8d8b60808022
 Taban: cb8c67c
 Yazılacak: docs/isler/2026-12-31-cubuk-karari/rapor-02-antigravity.md
 Kabul: node -e "process.exit(/^Durum: BİTTİ\r?\nKarar: [ABC]\r?\nPlan: 8d8b60808022/.test(require('fs').readFileSync('docs/isler/2026-12-31-cubuk-karari/rapor-02-antigravity.md','utf8').replace(/^\uFEFF/,''))?0:1)"
 Boy: küçük
+Limit: okundu 2026-12-31 11:46
 Rapor: C:\Users\Administrator\Desktop\Projeler\Teknesyum-Core\docs\isler\2026-12-31-cubuk-karari\rapor-02-antigravity.md
 
 # Görev 02: İlerleme Çubuğu Kararı (Antigravity)
