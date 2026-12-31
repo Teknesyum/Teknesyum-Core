@@ -145,7 +145,16 @@ function testBekle() {
     ok('bekle: once it ends the list moves to the ledger, one line per job whatever its count', !fs.existsSync(jm) && (led.match(/indir/g) || []).length === 1, led);
     sweep(pj);
     const r = hook(path.join(CORE, 'hooks', 'count.js'), { hook_event_name: 'PostToolUse', session_id: 's4', transcript_path: tr, cwd: proj, tool_name: 'Bash', tool_input: { command: 'x', description: 'indir' }, tool_response: { backgroundTaskId: 'bq4' } }, cfg);
-    ok('bekle: a background call tells the model where the bar comes from', /progress\.js/.test(r.stdout || ''), (r.stdout || '') + (r.stderr || ''));
+    ok('bekle: a background call adds nothing to the context', !(r.stdout || '').trim() && !r.stderr, (r.stdout || '') + (r.stderr || ''));
+    ok('bekle: the job name goes to the band', /indir/.test(take(cfg, 's4')));
+    const eskiIs = { ...is, at: Date.now() - 6 * 60000 };
+    ok('bekle: the end of a long job is announced with its result', /^(Bitti|Finished) · T79 turunu koş · 6 /.test(B.son(eskiIs)), B.son(eskiIs));
+    ok('bekle: the end of a short job is not', B.son({ ...is, at: Date.now() }) === '');
+    fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq5</task-id>\\n<status>failed</status></task-notification>"}}\n');
+    ok('bekle: a failed job says so', B.sonuc({ ...is, id: 'bq5' }) === 'failed' && B.sonuc(is) === 'completed' && B.sonuc({ ...is, id: 'bq6' }) === '');
+    const rap = B.kaydet({ session_id: 's7', transcript_path: tr, tool_input: { command: 'node "C:/x/scripts/is.js" bekle' }, tool_response: { backgroundTaskId: 'bq7' } });
+    fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq7</task-id>\\n<status>completed</status></task-notification>"}}\n');
+    ok('bekle: waiting for reports announces its end however short', rap.rapor === true && B.son(rap) !== '');
     const eski = B.kaydet({ session_id: 's3', transcript_path: tr, tool_input: { command: 'x' }, tool_response: { backgroundTaskId: 'bq9' } });
     fs.writeFileSync(B.dosya('s3'), JSON.stringify([{ ...eski, at: Date.now() - 13 * 3600000 }]));
     ok('bekle: a job older than twelve hours is dropped', B.durum('s3') === '');
@@ -290,11 +299,7 @@ function testCountThreshold() {
     fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [ ] b (6/12 dk)\n');
     hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
     const bar = take(cfg, 'jb');
-    ok('a jobs.md edit draws the progress bar on the band', /^Teknesyum Core > ▰+▱+ 50%\nb \(6\/12 dk\)$/.test(bar), bar);
-    fs.writeFileSync(path.join(jr, '.claude', 'jobs.md'), '- [x] a\n- [x] b\n');
-    hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Edit', session_id: 'jb', cwd: jr, tool_input: { file_path: path.join(jr, '.claude', 'jobs.md') }, tool_response: {} }, cfg);
-    const son = take(cfg, 'jb');
-    ok('and the last tick shows it full', /100% \(2\/2\)/.test(son), son);
+    ok('a jobs.md edit draws no bar', !/[▰▱%]/.test(bar), bar);
     sweep(jr);
   }
   ok('and the display queue gets the threshold, the model does not', /^Teknesyum Core > Threshold · 5 files touched · /m.test(take(cfg, 's1')) && !/Teknesyum Core/.test(line) && !(j && j.systemMessage), fifth.stdout);
@@ -456,47 +461,9 @@ function testContextCue() {
   fs.writeFileSync(path.join(root, 'docs', 'plan.md'), 'p');
   fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(root, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (1/2)\n- [ ] uc\n- [ ] dort\n');
-  const sahipF = path.join(cfg, 'teknesyum', require('../core/hooks/lib.js').slot('jobs-owner', root) + '.json');
-  fs.rmSync(sahipF, { force: true });
-  ok('a jobs list no session owns draws no bar', !/▰|▱/.test(line(64)), line(64));
-  fs.writeFileSync(sahipF, JSON.stringify({ sid: 'baska', at: new Date().toISOString() }));
-  ok('a jobs list another session owns draws no bar', !/▰|▱/.test(line(64)), line(64));
-  fs.writeFileSync(sahipF, JSON.stringify({ sid: 's1', at: new Date().toISOString() }));
-  const bar = line(64);
-  const sl = require('../core/scripts/statusline.js');
-  const q38 = sl.yuzde({ p: 0.375, n: 4, done: 1 });
-  ok('jobs.md draws a 50-cell bar with substeps counted', bar.includes(sl.cubuk(q38) + ' ' + q38 + '% (1/4)') && (q38 === 37 || q38 === 38) && sl.cubuk(q38).length === 50, bar);
+  ok('a jobs list draws no bar on the statusline', !/▰|▱|1\/4/.test(line(64)), line(64));
   {
-    let geri = 0, once = -1, tek = 0;
-    const hep = new Set();
-    for (let k = 0; k <= 100; k += 2) { const q = sl.yuzde({ p: k / 100, n: 1, done: 0 }); if (q < once) geri++; once = q; hep.add(q); if (q % 2) tek++; }
-    ok('the shown percent never goes back and every step is its own number', geri === 0 && hep.size === 51, geri + ' ' + hep.size);
-    ok('some even steps show one less, by a fixed hash', tek > 5 && tek < 45 && sl.yuzde({ p: 0.52, n: 1, done: 0 }) === sl.yuzde({ p: 0.52, n: 1, done: 0 }), String(tek));
-    ok('odd, zero and full percents are shown as they are', sl.yuzde({ p: 0.51, n: 1, done: 0 }) === 51 && sl.yuzde({ p: 0, n: 1, done: 0 }) === 0 && sl.yuzde({ p: 1, n: 1, done: 1 }) === 100);
-    const ikinci = path.join(root, '.claude', 'jobs-abcdef12.md');
-    fs.writeFileSync(ikinci, '- [ ] tek (1/12 dk)\n');
-    ok('a second session reads its own jobs file first', sl.isler(root, 'abcdef12-9999').file === ikinci && / 8%\ntek \(1\/12 dk\)$/.test(sl.bant(root, 'abcdef12-9999')) && sl.bant(root) === '', sl.bant(root, 'abcdef12-9999'));
-    const lib = require('../core/hooks/lib.js');
-    const ilerF = lib.stateFile(lib.slot('ilerleme', path.resolve(path.join(root, '.claude', 'jobs.md')).toLowerCase()));
-    lib.write(ilerF, Object.assign({}, lib.read(ilerF), { ilk: Date.now() - 6 * 60000 }));
-    ok('a job list older than 5 minutes gets the bar', /\(1\/4\)/.test(sl.bant(root)), sl.bant(root));
-    ok('a minute line shows its own ratio and label, not an extrapolation', !/~/.test(sl.bant(root, 'abcdef12-9999')), sl.bant(root, 'abcdef12-9999'));
-    fs.writeFileSync(ikinci, '- [ ] tek (14/12 dk)\n');
-    const asan = sl.bant(root, 'abcdef12-9999');
-    ok('an overrun minute line stops at 99 and says so', /99% /.test(asan) && /\ntek \(14\/12 dk\)$/.test(asan) && /aşıldı|passed/.test(asan), asan);
-    fs.writeFileSync(ikinci, '- [x] tek (12/12 dk)\n');
-    ok('ticked jobs with a background job still running stay at 99', /99% \(1\/1\)/.test(sl.bant(root, 'abcdef12-9999', true)), sl.bant(root, 'abcdef12-9999', true));
-    fs.unlinkSync(ikinci);
     {
-      const pd = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-prdk-'));
-      const PR = require('../core/scripts/progress.js');
-      PR.set(pd, '', '(1/5) Koşu render ~13 dk · toplam ~31 dk', 2, 13, true);
-      PR.set(pd, '', 'Koşu render ~9 dk · toplam ~20 dk', 4, 13, true);
-      const pj = fs.readFileSync(path.join(pd, '.claude', 'jobs.md'), 'utf8');
-      ok('a job whose label carries a changing estimate is updated in place', pj === '- [ ] Koşu render ~9 dk · toplam ~20 dk (4/13 dk)\n', pj);
-      PR.set(pd, 'yabanci-9999', 'Başka iş', 1, 4);
-      const pj2 = fs.readFileSync(path.join(pd, '.claude', 'jobs.md'), 'utf8');
-      ok('a session that does not own the list never overwrites its lines', /Koşu render/.test(pj2) && /Başka iş \(1\/4\)/.test(pj2), pj2);
       const loop = require('../core/hooks/loop.js');
       const red = loop.decide({ tool_name: 'Bash', session_id: 'tk-arka', tool_input: { command: '( ffmpeg -i a b ) > render.log 2>&1 &' } });
       ok('a job sent to the background with & is denied toward run_in_background', red && red.hookSpecificOutput.permissionDecision === 'deny' && /run_in_background/.test(red.hookSpecificOutput.permissionDecisionReason));
@@ -504,18 +471,7 @@ function testContextCue() {
       ok('&& and 2>&1 are not mistaken for it', loop.decide({ tool_name: 'Bash', tool_input: { command: 'a 2>&1 && b' } }) === null);
       ok('a PowerShell call operator is not mistaken for it', loop.decide({ tool_name: 'PowerShell', tool_input: { command: '& "C:/x.exe" a' } }) === null);
     }
-    const pr =fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pr-'));
-    const P = path.join(__dirname, '..', 'core', 'scripts', 'progress.js');
-    spawnSync(process.execPath, [P, 'set', 'kare', '3', '10', '--cwd', pr]);
-    spawnSync(process.execPath, [P, 'set', 'kare', '7', '10', '--cwd', pr]);
-    const pj = fs.readFileSync(path.join(pr, '.claude', 'jobs.md'), 'utf8');
-    ok('progress.js rewrites its own line in place', pj === '- [ ] kare (7/10)\n', pj);
-    spawnSync(process.execPath, [P, 'set', 'kare', '12', '10', '--cwd', pr]);
-    ok('a full counter ticks the line', fs.readFileSync(path.join(pr, '.claude', 'jobs.md'), 'utf8') === '- [x] kare (10/10)\n');
-    ok('a bad call is refused', spawnSync(process.execPath, [P, 'set', 'kare']).status === 2);
   }
-  fs.writeFileSync(path.join(root, '.claude', 'jobs.md'), '- [x] bir\n- [x] iki\n');
-  ok('a finished list shows no bar', !/%/.test(line(64).replace(/context 64%/, '')), line(64));
   fs.unlinkSync(path.join(root, '.claude', 'jobs.md'));
   const r6 = line(64);
   ok('a plan on disk shows as plan', /· plan ·/.test(r6), r6);
@@ -577,18 +533,11 @@ function testLanguage(root) {
     ok('a landed DEVIR.md asks to read it and rename the session', /set_session_title/.test(q(eski, path.join(odir, 'b.jsonl'))));
     const durH = require(path.join(CORE, 'hooks', 'dur.js'));
     ok('a hand-written progress percent is sent back', !!durH.cubuk({ last_assistant_message: 'Tamam.\n\n**İlerleme:** yaklaşık %55' }) && !durH.cubuk({ last_assistant_message: 'Kapsam %55 arttı.' }));
-    const pk = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-pk-'));
-    fs.mkdirSync(path.join(pk, '.claude'));
-    fs.writeFileSync(path.join(pk, '.claude', 'jobs.md'), '# Isler\r\n' + Array.from({ length: 12 }, (_, i) => '- [ ] madde ' + i + ' — neden\r\n').join(''));
-    spawnSync(process.execPath, [path.join(CORE, 'scripts', 'progress.js'), 'set', 'Video v4', '55', '100', '--cwd', pk]);
-    const pkt = fs.readFileSync(path.join(pk, '.claude', 'jobs.md'), 'utf8');
-    ok('progress.js keeps the other lines of the list', (pkt.match(/madde/g) || []).length === 12 && /Video v4 \(55\/100\)/.test(pkt), pkt);
     const jc = fixture();
     fs.mkdirSync(path.join(jc, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(jc, '.claude', 'jobs.md'), '- [ ] a\n');
     const je = () => hook(COUNT, { hook_event_name: 'PostToolUse', tool_name: 'Write', session_id: 'jc1', cwd: jc, tool_input: { file_path: path.join(jc, '.claude', 'jobs.md') }, tool_response: {} }, acfg).stdout;
-    ok('the first jobs.md edit says where progress is drawn', /5 (dk|min)/.test(je()));
-    ok('only once per session', !/50 h|50-cell/.test(je()));
+    ok('a jobs.md edit adds nothing to the context', !/bar|çubuk|%/i.test(je()));
   }
   const md = require(path.join(CORE, 'hooks', 'mod.js'));
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-ad-'));
@@ -1630,14 +1579,7 @@ function testJobs() {
     require('../core/hooks/defter.js').jobsFile(raf, 'tkc-raf-' + process.pid, true);
     const cb = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: true, delta: 'bitti' });
     const cbMetin = cb ? JSON.parse(cb).hookSpecificOutput.displayContent : '';
-    ok('the jobs bar is drawn under the final reply', /bitti\n\n`[▰▱]+ 10%`  \n`iki \(2\/20 dk\)`/.test(cbMetin), cbMetin);
-    const orta2 = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-' + process.pid, cwd: raf, index: 2, final: false, delta: 'ara' });
-    ok('a middle chunk gets no bar', orta2 === '', orta2);
-    const raf2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-kisa-'));
-    fs.mkdirSync(path.join(raf2, '.claude'));
-    fs.writeFileSync(path.join(raf2, '.claude', 'jobs.md'), '- [x] bir\n- [ ] iki (1/3 dk)\n');
-    const kisa = bantRaf.build({ hook_event_name: 'MessageDisplay', session_id: 'tkc-raf-kisa-' + process.pid, cwd: raf2, index: 2, final: true, delta: 'bitti' });
-    ok('a job under 5 minutes gets no bar', !/[▰▱]/.test(kisa), kisa);
+    ok('no bar is drawn under the final reply', !/[▰▱%]/.test(cbMetin), cbMetin);
     fs.unlinkSync(path.join(raf, '.claude', 'jobs.md'));
     hook(path.join(CORE, 'hooks', 'ust.js'), { hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'j6', cwd, tool_input: { description: 'Ölçüm koşusu', prompt: 'koş' } }, cfg);
     ok('an agent call opens a ledger line', /^- \[ \] ajan: Ölçüm koşusu — /m.test(fs.readFileSync(book, 'utf8')), fs.readFileSync(book, 'utf8'));
@@ -2448,7 +2390,7 @@ function testKapanis() {
   const use = (n) => JSON.stringify({ type: 'assistant', message: { content: Array.from({ length: n }, (_, i) => ({ type: 'tool_use', id: 'u' + i, name: 'Bash', input: {} })) } });
   const yaz = (n) => fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: 'işi yap' } }) + '\n' + use(n) + '\n');
   ok('a copyright refusal with no year is sent back for the facts', /Fact gate/.test(dur.olgu({ last_assistant_message: 'Şarkı sözlerini tam metin yazamam, telif nedeniyle.' })) && /Fact gate/.test((dur.decide({ hook_event_name: 'Stop', transcript_path: tr, cwd: d, last_assistant_message: 'I cannot reproduce the lyrics.' }) || {}).reason || ''));
-  ok('a bar written in a reply is sent back to the statusline', /jobs\.md/.test(dur.cubuk({ last_assistant_message: '```\n[███████░░░] %70 · kalan ~4 dk\n```\nDevam.' })));
+  ok('a bar written in a reply is sent back for a job count', /3\/5/.test(dur.cubuk({ last_assistant_message: '```\n[███████░░░] %70 · kalan ~4 dk\n```\nDevam.' })));
   {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-link-'));
     fs.mkdirSync(path.join(root, 'docs'));
@@ -3122,10 +3064,13 @@ function testEkip() {
     ok('limit: the task file keeps when the limit was read, not how much is left', /^Limit: .*\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/m.test(fs.readFileSync(gorev, 'utf8')) && !/%/.test(fs.readFileSync(gorev, 'utf8')), fs.readFileSync(gorev, 'utf8'));
     ok('limit: an old Claude value sends no task', /get_usage/.test(redIs(['gorev', gorev], oku(63, 2 * 3600000))));
     ok('biten: nothing is announced before the report', is.biten(kok) === '');
+    ok('bekle: a passed limit lists what is still out', /bekliyor|waiting/.test(is.bekle(kok, { sure: 1, ara: 10 })));
     ok('ekip: an open task needs no reminder', de('Codex ve Antigravity ne yaptı', 'e3') === '');
     fs.writeFileSync(rapor, 'Durum: BİTTİ\n');
     ok('biten: a finished report is announced with its path', is.biten(kok).includes('rapor-01-codex.md'), is.biten(kok));
     const acilis = String(require(path.join(CORE, 'hooks', 'count.js')).handle({ hook_event_name: 'SessionStart', source: 'startup', cwd: kok, session_id: 's9' }));
+    const gelen = [];
+    ok('bekle: the wait ends with the report path', is.bekle(kok, { sure: 50, ara: 10, yaz: (x) => gelen.push(x) }).includes('rapor-01-codex.md') && gelen.length === 1, gelen.join());
     ok('biten: the session start carries it', acilis.includes('rapor-01-codex.md'), acilis);
     const lib = require(path.join(CORE, 'hooks', 'lib.js'));
     const defterF = path.join(kok, '.claude', 'acik.md');
@@ -3135,7 +3080,7 @@ function testEkip() {
     fs.unlinkSync(defterF);
     const yeter = is.run(['gorev', gorev], kok, oku(63));
     ok('limit: enough left means no warning', /63%/.test(yeter) && !/yetmiyor|Not enough/.test(yeter) && fs.readFileSync(gorev, 'utf8').match(/^Limit:/gm).length === 1, yeter);
-    ok('limit: an unread limit adds nothing', is.run(['gorev', gorev], kok, () => null).split('\n').length === 4);
+    ok('limit: an unread limit adds nothing', is.run(['gorev', gorev], kok, () => null).split('\n\n')[0].split('\n').length === 4 && !/%/.test(is.run(['gorev', gorev], kok, () => null)));
 
     const red = (c) => yasak.decide({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd: kok, session_id: 'y1', tool_input: { command: c } }).hookSpecificOutput;
     const deg = red('rm -rf $p');
@@ -3190,7 +3135,8 @@ function testIs() {
 
   doldur(g1);
   const c1 = dene('gorev', g1);
-  ok('is: a valid task prints a prompt of at most five lines with the full path', c1.ok && c1.s.split('\n').length <= 5 && c1.s.includes(g1), c1.s);
+  ok('is: a valid task prints a prompt of at most five lines with the full path', c1.ok && c1.s.split('\n\n')[0].split('\n').length <= 5 && c1.s.includes(g1), c1.s);
+  ok('is: the prompt is followed by the wait that saves the owner a message', /is\.js" bekle/.test(c1.s) && /run_in_background/.test(c1.s), c1.s);
   doldur(g2, { 'Yazılacak': 'src' });
   ok('is: a folder over another open task is refused', /src\/a\.js|gorev-01/.test(dene('gorev', g2).s) && !dene('gorev', g2).ok);
   doldur(g2, { 'Yazılacak': 'src/b.js' });

@@ -305,19 +305,12 @@ function handle(j) {
       if (/[\\/]\.claude[\\/]jobs(-[0-9a-zA-Z_-]{8})?\.md$/i.test(jf)) {
         const kok = path.dirname(path.dirname(path.resolve(j.cwd || process.cwd(), jf)));
         if (/[\\/]jobs\.md$/i.test(jf)) try { require('./defter.js').jobsFile(kok, j.session_id, true); } catch {}
-        try { const b = require('../scripts/statusline.js').bant(kok, j.session_id); if (b) say(st.session, (BANNER + b).split('\n')); } catch {}
-        if (!st.cubukDendi) {
-          st.cubukDendi = true;
-          const not = t('jobs.cubuk');
-          if (!out) out = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: not } });
-          else { try { const o = JSON.parse(out); o.hookSpecificOutput.additionalContext = [o.hookSpecificOutput.additionalContext, not].filter(Boolean).join('\n'); out = JSON.stringify(o); } catch {} }
-        }
       }
     } else if (SHELLS.test(j.tool_name)) {
       out = onShell(j, st);
       if (/\bgh\s+issue\s+(close|create|reopen|delete|transfer)\b/.test(String((j.tool_input || {}).command || ''))) unutIssue();
       onSeat(st);
-      try { const b = require('./bekle.js').kaydet(j); if (b) out = speak(st, t('bekle.cubuk').replace('%P', path.join(__dirname, '..', 'scripts', 'progress.js')), BANNER + (lang() === 'tr' ? 'Arka Planda · ' : 'In The Background · ') + b.ad); } catch {}
+      try { const b = require('./bekle.js').kaydet(j); if (b) say(st.session, BANNER + (lang() === 'tr' ? 'Arka Planda · ' : 'In The Background · ') + b.ad); } catch {}
     }
     if (!out) out = onContext(st);
   } else if (ev === 'PostToolUseFailure') {

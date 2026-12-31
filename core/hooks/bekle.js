@@ -6,9 +6,12 @@ const { spawn, spawnSync } = require('child_process');
 const { stateFile, read, write, lang, settings, safe } = require('./lib.js');
 
 const EN_COK = 12 * 3600000;
+const ILK = 5 * 60000;
+const YOKLA = 15000;
+const RAPOR = /\bis\.js["']?\s+bekle\b/;
 const SOZ = {
-  tr: { baslik: 'Bekleniyor', dk: 'dk', son: 'son' },
-  en: { baslik: 'Waiting on', dk: 'min', son: 'last' },
+  tr: { baslik: 'Bekleniyor', dk: 'dk', son: 'son', completed: 'Bitti', failed: 'Hata Verdi', killed: 'Durduruldu' },
+  en: { baslik: 'Waiting on', dk: 'min', son: 'last', completed: 'Finished', failed: 'Failed', killed: 'Stopped' },
 };
 
 function soz() {
@@ -50,10 +53,16 @@ function sonSatir(file) {
   return l.length > 80 ? l.slice(0, 77) + '...' : l;
 }
 
-function bitti(is) {
-  if (Date.now() - is.at > EN_COK) return true;
+function sonuc(is) {
   const tail = kuyruk(is.transcript, 512 * 1024);
-  return tail.includes('<task-id>' + is.id + '</task-id>');
+  const at = tail.lastIndexOf('<task-id>' + is.id + '</task-id>');
+  if (at < 0) return '';
+  const m = /<status>(\w+)<\/status>/.exec(tail.slice(at, at + 4096).split('</task-notification>')[0]);
+  return m && ['completed', 'failed', 'killed'].includes(m[1]) ? m[1] : 'completed';
+}
+
+function bitti(is) {
+  return Date.now() - is.at > EN_COK || !!sonuc(is);
 }
 
 function kaydet(j) {
@@ -67,6 +76,7 @@ function kaydet(j) {
     cikti: cikti(j.transcript_path, id),
     transcript: j.transcript_path || '',
     cwd: j.cwd || '',
+    rapor: RAPOR.test(String(input.command || '')),
     at: Date.now(),
   };
   const f = dosya(j.session_id);
@@ -117,22 +127,35 @@ function bildir(baslik, metin) {
 function tur(sid, id) {
   const is = acik(sid).find((x) => x.id === id);
   if (!is) return '';
-  let cubuk = '';
-  try { if (is.cwd) cubuk = require('../scripts/statusline.js').bant(is.cwd, sid, true); } catch {}
-  const metin = satir(is) + (cubuk ? ' · ' + cubuk.replace(/\n/g, ' · ') : '');
+  const metin = satir(is);
   bildir('Teknesyum Core · ' + soz().baslik, metin);
   return metin;
 }
 
+function son(is) {
+  const s = sonuc(is);
+  if (!s || (!is.rapor && Date.now() - is.at < ILK)) return '';
+  const metin = satir(is);
+  bildir('Teknesyum Core · ' + soz()[s], metin);
+  return soz()[s] + ' · ' + metin;
+}
+
 function izle(sid, id) {
-  const bekle = Math.max(1000, ara());
+  const is = (read(dosya(sid)) || []).find((x) => x.id === id);
+  if (!is) return;
+  const her = Math.max(1000, ara());
+  let sira = is.at + Math.min(ILK, her);
   const adim = () => {
-    if (!tur(sid, id)) return;
-    setTimeout(adim, bekle);
+    if (bitti(is)) return void son(is);
+    if (!is.rapor && Date.now() >= sira) {
+      tur(sid, id);
+      sira = Date.now() + her;
+    }
+    setTimeout(adim, Math.min(YOKLA, her));
   };
-  setTimeout(adim, bekle);
+  adim();
 }
 
 if (require.main === module && process.argv[2] === 'izle') izle(process.argv[3], process.argv[4]);
 
-module.exports = { kaydet, acik, durum, satir, tur, bitti, cikti, sonSatir, dosya };
+module.exports = { kaydet, acik, durum, satir, tur, son, sonuc, bitti, cikti, sonSatir, dosya };

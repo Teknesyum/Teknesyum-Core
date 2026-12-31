@@ -16,6 +16,7 @@ const BOYLAR = ['küçük', 'orta', 'büyük'];
 const GOREV = /^gorev-(\d+)-([a-z0-9-]+)\.md$/i;
 const DURUM = /^\s*Durum:\s*(BİTTİ|TAKILDI)\s*$/m;
 const KARAR = /^\s*Karar:\s*(ONAY|REVİZYON)\s*$/m;
+const BEKLE = 11 * 3600000;
 const KENDI = /^\.claude\/(bus\/|jobs[^/]*\.md$|acik\.md$|handoff\.md$)/i;
 
 const slash = (p) => String(p).replace(/\\/g, '/');
@@ -214,7 +215,7 @@ function gorev(file, opt) {
   const at = Date.now();
   write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
   const kalan = limit.line(g.ajan, once, g.a.Boy);
-  return istem(g) + (kalan ? '\n\n' + kalan : '');
+  return istem(g) + (kalan ? '\n\n' + kalan : '') + '\n\n' + say('sonra', { S: slash(__filename) });
 }
 
 function alanDisi(kok, top, r) {
@@ -314,11 +315,31 @@ function yeni(ad, ajanlar, cwd, readLimit) {
   return out.join('\n');
 }
 
+function hazir(r) {
+  const s = text(r.rapor);
+  return s !== null && ozet(r.rapor) !== r.raporOz && !!sonuc(r.rapor, s);
+}
+
+function bekle(cwd, opt = {}) {
+  const kok = bus.root(cwd);
+  const son = Date.now() + (opt.sure || BEKLE);
+  const gorulen = new Set();
+  for (;;) {
+    const list = aciklar(kok);
+    if (!list.length) return say('bos');
+    for (const r of list) {
+      if (!hazir(r) || gorulen.has(r.rapor)) continue;
+      gorulen.add(r.rapor);
+      if (opt.yaz) opt.yaz(say('geldi', { A: r.ajan, F: path.basename(r.rapor) }));
+    }
+    if (list.every(hazir)) return biten(cwd);
+    if (Date.now() >= son) return durum(cwd);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, opt.ara || 5000);
+  }
+}
+
 function biten(cwd) {
-  const list = aciklar(bus.root(cwd)).filter((r) => {
-    const s = text(r.rapor);
-    return s !== null && ozet(r.rapor) !== r.raporOz && sonuc(r.rapor, s);
-  });
+  const list = aciklar(bus.root(cwd)).filter(hazir);
   return list.length ? say('biten', { L: list.map((r) => r.ajan + ' ' + slash(r.rapor)).join(', ') }) : '';
 }
 
@@ -340,6 +361,7 @@ function run(argv, cwd, readLimit = limit.readBestEffort) {
   const model = (bayrak.find((x) => x.startsWith('--model=')) || '').slice(8);
   const effort = (bayrak.find((x) => x.startsWith('--caba=')) || '').slice(7);
   if (cmd === 'durum') return durum(cwd);
+  if (cmd === 'bekle') return bekle(cwd, { yaz: (s) => process.stdout.write(s + '\n') });
   if (!a) ret('kullanim');
   if (cmd === 'yeni') return yeni(a, rest, cwd, readLimit);
   const f = path.resolve(cwd, a);
@@ -360,4 +382,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { run, biten, ozet, onaylar, Ret };
+module.exports = { run, biten, bekle, ozet, onaylar, Ret };

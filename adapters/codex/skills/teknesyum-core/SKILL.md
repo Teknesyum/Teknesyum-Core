@@ -5,4 +5,4 @@ description: Use Teknesyum Core's job ledger, handoff, file coordination and ver
 
 # Teknesyum Core
 
-Read [Core rules](../../hooks/rules.md) for the workflow. Use the project's existing `.claude/` ledger and handoff paths so other hosts see the same state. For progress, use `node <plugin>/core/scripts/progress.js` from the project root, where `<plugin>` is this skill's plugin root. Run the project's own tests to establish verification evidence.
+Read [Core rules](../../hooks/rules.md) for the workflow. Use the project's existing `.claude/` ledger and handoff paths so other hosts see the same state. Run the project's own tests to establish verification evidence.

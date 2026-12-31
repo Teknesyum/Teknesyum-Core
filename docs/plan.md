@@ -414,3 +414,11 @@ Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > pl
 - [x] AJ2 Dört kendi tema okuyucusu kalkar, anahtarlar sözleşme tablosuna göre değişir, pencereye tema seçici girer.
 - [x] AJ3 Kabul: dört hedef kilitli derlenir ve açılır; ikinci tema dosyası + `temapaket.js` ile açık pencerede seçilir.
 - [x] AJ4 Açık loglar: yol ve adres satırı iş sayılmaz, `is.js` limiti kendisi gösterir, üç ajan düzeni hatırlatılır, biten rapor açılışta duyurulur.
+
+## AK. Çubuk Kalkıyor, Bekleyiş Kendini Haber Veriyor (2026-12-31)
+
+Sahip: "kaldırabilirsin fakat ikide bir durum raporu yazmak istemiyorum bunun hal çaresi yok mu beni bekleten işlerde". Karar kâğıtları: [klasör](isler/2026-12-31-cubuk-karari/).
+
+- [x] AK1 Çubuk, yüzde ve süre tahmini kalktı: `progress.js`, statusline, bant, kapanış, bağlam satırları. Elle çizilen çubuğu geri çeviren kapı kaldı.
+- [x] AK2 `bekle.js`: ilk bildirim 5. dakikada, sonra 10 dakikada bir; iş bitince, hata verince ya da durunca bir bildirim daha. 0 token.
+- [x] AK3 `is.js bekle`: işçi raporlarını arka planda bekler, hepsi gelince Claude'u uyandırır; sahip "bitti" yazmaz.

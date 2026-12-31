@@ -28,12 +28,6 @@ function kapanis(j, raw) {
   return hit;
 }
 
-function cubukSatiri(j) {
-  if (require('./lib.js').settings().bar === false) return '';
-  const s = require('../scripts/statusline.js').bant(j.cwd || process.cwd(), j.session_id);
-  return s ? s.split('\n').map((x) => '`' + x.replace(/`/g, "'") + '`').join('  \n') : '';
-}
-
 function build(j) {
   if (!j || j.hook_event_name !== 'MessageDisplay') return '';
   const top = j.index === 0;
@@ -41,10 +35,8 @@ function build(j) {
   const cizik = serit(raw);
   if (!top && !j.final) return cizik === raw ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: cizik } });
   let raf = '';
-  let bar = '';
   const son = kapanis(j, raw);
   if (j.final) {
-    try { bar = cubukSatiri(j); } catch {}
     try { say(j.session_id, kitap.line(j)); } catch {}
     try {
       const r = require('./defter.js').shelf(j.cwd || process.cwd());
@@ -52,17 +44,16 @@ function build(j) {
     } catch {}
   }
   const lines = drain(j.session_id);
-  if (!lines.length && !raf && !bar) return cizik === raw ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: cizik } });
+  if (!lines.length && !raf) return cizik === raw ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: cizik } });
   const block = lines
     .map((l) => (l && typeof l === 'object' && l.block ? String(l.block) : '`' + String(l).replace(/`/g, "'") + '`'))
     .join('\n\n');
   const delta = cizik;
   const ust = !lines.length ? delta : !delta.trim() ? block : top ? block + '\n\n' + delta : delta.replace(/\s+$/, '') + '\n\n' + block;
-  const alt = [raf, bar].filter(Boolean).join(' · ');
-  const body = alt ? ust.replace(/\s+$/, '') + '\n\n' + alt : ust;
+  const body = raf ? ust.replace(/\s+$/, '') + '\n\n' + raf : ust;
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: body } });
 }
 
 if (require.main === module) main(build);
 
-module.exports = { build, serit, cubukSatiri };
+module.exports = { build, serit };
