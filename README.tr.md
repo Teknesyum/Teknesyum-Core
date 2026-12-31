@@ -61,8 +61,8 @@ Her özellik, sade dille. Her birinin teknik ayrıntısı
   Claude'a nasıl sınır koyacağı söylenir. Yoksa böyle bir döngü sonsuza kadar asılı kalabilir.
 - **Devir notu.** Konuşma dolduğunda ya da oturum bittiğinde Core işin nerede kaldığını
   yazar. Sonraki oturum onu okur ve sürdürür.
-- **Zil.** Claude sizi beklerken, örneğin bir izin sorusunda, bir ses. Geri kalan her şeyde
-  sessizlik.
+- **Zil.** Claude sizi beklerken, örneğin bir izin sorusunda, bir ses; işi bitince daha
+  yumuşak bir ses. Geri kalan her şeyde sessizlik.
 - **Kütüphane.** Mesajı `??` ya da `++` ile başlatın ya da bitirin; Core açık kaynak
   projelerden uzman notları kataloğunda arar ve en iyi birkaçını Claude'a verir. Hiçbir şey
   kurulmaz.
@@ -387,8 +387,10 @@ Yeniden üretilen devir modelin yazdığını korur. Sonraki oturum başında te
 
 ### Zil
 
-Claude sizi beklerken bir ses - izin sorusu, soru, diyalog - ve sizi gerektirmeyen her şey
-için sessizlik. Tek ayarla kapanır.
+Claude sizi beklerken bir ses - izin sorusu, soru, diyalog - ve sırası bitince daha
+yumuşak bir ses. Arka plan işi sürerken ve arayüzsüz koşularda susar; Codex ile Antigravity
+kendi seslerini kullanır. `~/.claude/teknesyum-beep.json` içinde `muted` hepsini,
+`events.done.muted` yalnız bitiş sesini kapatır.
 
 ### Her İş, Bu Turda
 

@@ -2,6 +2,7 @@
 
 process.env.TEKNESYUM_NO_REFRESH = '1';
 process.env.TEKNESYUM_ISSUE_SESSIZ = '1';
+process.env.TEKNESYUM_BEEP_SESSIZ = '1';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -837,6 +838,17 @@ function testChime() {
   ok('neither is a subagent finishing under a turn that goes on', !asks('agent_completed'));
   ok('a build that names no type rings', n.wanted({ cwd: root }));
   ok('the bell no longer asks the relay whether it is busy', !('busy' in n));
+
+  const entry = process.env.CLAUDE_CODE_ENTRYPOINT;
+  process.env.CLAUDE_CODE_ENTRYPOINT = 'claude-desktop';
+  const stopped = { hook_event_name: 'Stop', session_id: 'zil', cwd: root };
+  ok('a finished turn rings', n.finished(stopped));
+  ok('Codex and Antigravity ring for themselves', !n.finished({ ...stopped, _host: 'codex' }) && !n.finished({ ...stopped, _host: 'antigravity' }));
+  process.env.CLAUDE_CODE_ENTRYPOINT = 'sdk-cli';
+  ok('a headless run finishes without a sound', !n.finished(stopped));
+  if (entry === undefined) delete process.env.CLAUDE_CODE_ENTRYPOINT;
+  else process.env.CLAUDE_CODE_ENTRYPOINT = entry;
+  ok('the finish has its own sound and its own switch', n.resolveSettings(root).events.done.file !== n.resolveSettings(root).events.waiting.file);
 
   const silent = run(process.execPath, [notify], {
     cwd: root,

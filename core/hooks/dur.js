@@ -371,7 +371,9 @@ function stop(j) {
     try { count.handle(j); } catch (e) { errorLog('count.js', e); }
     try { require('./kitap.js').audit(j); } catch (e) { errorLog('kitap.js', e); }
   }
-  return decide(j);
+  const out = decide(j);
+  if (!out) try { require('./notify.js').done(j); } catch (e) { errorLog('notify.js', e); }
+  return out;
 }
 
 if (require.main === module) main(stop);

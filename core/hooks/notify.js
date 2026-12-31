@@ -2,19 +2,21 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { main, configRoot, read } = require('./lib.js');
 
-const EVENTS = ['waiting'];
+const EVENTS = ['waiting', 'done'];
 
 const HOOK_EVENT = { Notification: 'waiting' };
 
 const DEFAULTS = {
   waiting: { muted: false, file: 'Windows Startup.wav' },
+  done: { muted: false, file: 'Windows Notify System Generic.wav' },
 };
 
 const MAC_DEFAULT = {
   waiting: '/System/Library/Sounds/Tink.aiff',
+  done: '/System/Library/Sounds/Glass.aiff',
 };
 
 function mediaRoot() {
@@ -154,7 +156,7 @@ function wanted(j) {
   return true;
 }
 
-const WINDOW = { waiting: 60000 };
+const WINDOW = { waiting: 60000, done: 5000 };
 
 function stampFile() {
   return path.join(configRoot(), 'teknesyum-beep-last.json');
@@ -193,15 +195,32 @@ function stamp(event, simdi, cwd) {
 
 function run(j) {
   const event = HOOK_EVENT[j.hook_event_name];
-  if (!event) return;
-  const cfg = resolveSettings(j.cwd);
+  if (event && wanted(j)) ring(event, j.cwd);
+}
+
+function ring(event, cwd) {
+  const cfg = resolveSettings(cwd);
   if (cfg.blanket.value) return;
   const field = cfg.events[event];
   if (!field || field.muted) return;
   const now = Date.now();
-  if (!wanted(j)) return;
-  if (recently(event, now, j.cwd)) return;
-  if (play(field, event)) stamp(event, now, j.cwd);
+  if (recently(event, now, cwd)) return;
+  if (play(field, event)) stamp(event, now, cwd);
+}
+
+function finished(j) {
+  if (j.hook_event_name !== 'Stop' || (j._host && j._host !== 'claude')) return false;
+  if (String(process.env.CLAUDE_CODE_ENTRYPOINT || '').startsWith('sdk')) return false;
+  try { return !require('./bekle.js').acik(j.session_id).length; } catch { return true; }
+}
+
+function done(j) {
+  if (process.env.TEKNESYUM_BEEP_SESSIZ || !finished(j)) return;
+  try {
+    const c = spawn(process.execPath, [__filename, 'done', j.cwd || process.cwd()], { detached: true, stdio: 'ignore', windowsHide: true });
+    c.on('error', () => {});
+    c.unref();
+  } catch {}
 }
 
 module.exports = {
@@ -218,10 +237,15 @@ module.exports = {
   WINDOW,
   CALLS_YOU,
   wanted,
+  finished,
+  done,
   stampFile,
   scope,
   recently,
   stamp,
 };
 
-if (require.main === module) main((j) => { run(j); });
+if (require.main === module) {
+  if (process.argv[2] === 'done') ring('done', process.argv[3]);
+  else main((j) => { run(j); });
+}

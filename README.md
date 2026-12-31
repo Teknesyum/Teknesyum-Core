@@ -60,8 +60,8 @@ Every feature, in plain words. The technical detail of each is in
   Claude is told how to add one. Such a loop could otherwise hang forever.
 - **Handoff note.** When the conversation fills up or the session ends, Core writes where the
   work stands. The next session reads it and continues.
-- **Chime.** A sound when Claude is waiting on you, such as a permission question. Silence
-  for everything else.
+- **Chime.** A sound when Claude is waiting on you, such as a permission question, and a
+  softer one when it finishes. Silence for everything else.
 - **Library.** Start or end a message with `??` or `++` and Core searches a catalog of expert
   notes from open-source projects, then hands Claude the best few. Nothing is installed.
 - **Private shelf.** `pp` opens your own notes instead of the public library, on your own
@@ -396,8 +396,10 @@ A regenerated handoff keeps what the model wrote. The next session start says on
 
 ### Chime
 
-A sound when Claude is waiting on you - a permission prompt, a question, a dialog - and
-silence for everything that does not need you. Off with one setting.
+A sound when Claude is waiting on you - a permission prompt, a question, a dialog - and a
+softer one when its turn ends. It stays silent while a background job is still running and in
+headless runs; Codex and Antigravity use their own sounds. `muted` in
+`~/.claude/teknesyum-beep.json` turns everything off, `events.done.muted` only the finish.
 
 ### Every Job, This Turn
 
