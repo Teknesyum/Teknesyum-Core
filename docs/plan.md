@@ -420,5 +420,5 @@ Sahip: "claude yönetici codex ve ag de işçi oluyor"; "araştırma > plan > pl
 Sahip: "kaldırabilirsin fakat ikide bir durum raporu yazmak istemiyorum bunun hal çaresi yok mu beni bekleten işlerde". Karar kâğıtları: [klasör](isler/2026-12-31-cubuk-karari/).
 
 - [x] AK1 Çubuk, yüzde ve süre tahmini kalktı: `progress.js`, statusline, bant, kapanış, bağlam satırları. Elle çizilen çubuğu geri çeviren kapı kaldı.
-- [x] AK2 `bekle.js`: 5. dakikadan sonra bildirim merkezinde sessiz tek satır, 10 dakikada bir yenilenir; yalnız iş bitince sessiz tek bildirim ekrana çıkar. `bekleBildir: false` kapatır. 0 token. Sahibin onayı bekleniyor.
+- [x] AK2 Windows bildirimi kaldırıldı (0.99.1): sahip Windows bildirimlerini kapalı kullanıyor. İş bitince Claude kendisi uyanıp sohbete yazar; ara durum uygulamanın Arka Plan Görevleri bölmesinde. 0 token.
 - [x] AK3 `is.js bekle`: işçi raporlarını arka planda bekler, hepsi gelince Claude'u uyandırır; sahip "bitti" yazmaz.

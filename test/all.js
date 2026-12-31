@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 
 process.env.TEKNESYUM_NO_REFRESH = '1';
-process.env.TEKNESYUM_BEKLE_IZLEME = '1';
-process.env.TEKNESYUM_BEKLE_SESSIZ = '1';
 process.env.TEKNESYUM_ISSUE_SESSIZ = '1';
 const fs = require('fs');
 const os = require('os');
@@ -127,7 +125,7 @@ function testBekle() {
     ok('bekle: a background call is recorded with its description', is && is.ad === 'T79 turunu koş');
     const d = B.durum('s1');
     ok('bekle: the prompt line names the job and its last output', /T79 turunu koş/.test(d) && /oyun 2 bitti/.test(d), d);
-    ok('bekle: a tick builds the toast text', /T79 turunu koş · \d+ /.test(B.tur('s1', 'bq1')));
+    ok('bekle: nothing sends a system notification', !/Toast|notify-send|osascript|spawn/.test(fs.readFileSync(path.join(CORE, 'hooks', 'bekle.js'), 'utf8')));
     ok('bekle: another session sees nothing', B.durum('s2') === '');
     const D = require(path.join(CORE, 'hooks', 'defter.js'));
     const pj = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-isler-'));
@@ -137,7 +135,7 @@ function testBekle() {
     D.ledger(pj, 's1');
     ok('bekle: the jobs list stays while a background job runs', fs.existsSync(jm));
     fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq1</task-id>\\n<status>completed</status>"}}\n');
-    ok('bekle: the completion notice ends it', B.durum('s1') === '' && B.tur('s1', 'bq1') === '');
+    ok('bekle: the completion notice ends it', B.durum('s1') === '');
     D.ledger(pj, 's1');
     fs.writeFileSync(jm, '- [ ] indir (30/40)\n');
     D.ledger(pj, 's1');
@@ -147,17 +145,6 @@ function testBekle() {
     const r = hook(path.join(CORE, 'hooks', 'count.js'), { hook_event_name: 'PostToolUse', session_id: 's4', transcript_path: tr, cwd: proj, tool_name: 'Bash', tool_input: { command: 'x', description: 'indir' }, tool_response: { backgroundTaskId: 'bq4' } }, cfg);
     ok('bekle: a background call adds nothing to the context', !(r.stdout || '').trim() && !r.stderr, (r.stdout || '') + (r.stderr || ''));
     ok('bekle: the job name goes to the band', /indir/.test(take(cfg, 's4')));
-    const eskiIs = { ...is, at: Date.now() - 6 * 60000 };
-    ok('bekle: the end of a long job is announced with its result', /^(Bitti|Finished) · T79 turunu koş · 6 /.test(B.son(eskiIs)), B.son(eskiIs));
-    ok('bekle: the end of a short job is not', B.son({ ...is, at: Date.now() }) === '');
-    fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq5</task-id>\\n<status>failed</status></task-notification>"}}\n');
-    ok('bekle: a failed job says so', B.sonuc({ ...is, id: 'bq5' }) === 'failed' && B.sonuc(is) === 'completed' && B.sonuc({ ...is, id: 'bq6' }) === '');
-    const rap = B.kaydet({ session_id: 's7', transcript_path: tr, tool_input: { command: 'node "C:/x/scripts/is.js" bekle' }, tool_response: { backgroundTaskId: 'bq7' } });
-    fs.appendFileSync(tr, '{"attachment":{"prompt":"<task-notification>\\n<task-id>bq7</task-id>\\n<status>completed</status></task-notification>"}}\n');
-    ok('bekle: waiting for reports sends nothing, Claude answers instead', rap.rapor === true && B.son({ ...rap, at: Date.now() - 6 * 60000 }) === '');
-    const ara1 = B.toast('A', "it's", 'bq4', false), son1 = B.toast('A', 'b', 'bq4', true);
-    ok('bekle: every notification is silent and replaces the last one of its job', [ara1, son1].every((x) => /'silent','true'/.test(x) && /Tag='bq4'/.test(x)) && ara1.includes("it''s"));
-    ok('bekle: only the end pops up', /SuppressPopup=\$true/.test(ara1) && /SuppressPopup=\$false/.test(son1));
     const eski = B.kaydet({ session_id: 's3', transcript_path: tr, tool_input: { command: 'x' }, tool_response: { backgroundTaskId: 'bq9' } });
     fs.writeFileSync(B.dosya('s3'), JSON.stringify([{ ...eski, at: Date.now() - 13 * 3600000 }]));
     ok('bekle: a job older than twelve hours is dropped', B.durum('s3') === '');
