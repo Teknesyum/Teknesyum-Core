@@ -8,12 +8,12 @@ const { read, write, safe, lang } = require('../hooks/lib.js');
 const METIN = require('../strings-is.json');
 const bus = require('../hooks/bus.js');
 const limit = require('../hooks/limit.js');
+const gorevler = require('../hooks/gorev.js');
 
 const WIN = process.platform === 'win32';
 const AJANLAR = ['claude', 'codex', 'antigravity'];
 const ALANLAR = ['Kök', 'Plan', 'Taban', 'Yazılacak', 'Kabul', 'Boy', 'Rapor'];
 const BOYLAR = ['küçük', 'orta', 'büyük'];
-const GOREV = /^gorev-(\d+)-([a-z0-9-]+)\.md$/i;
 const DURUM = /^\s*Durum:\s*(BİTTİ|TAKILDI)\s*$/m;
 const KARAR = /^\s*Karar:\s*(ONAY|REVİZYON)\s*$/m;
 const BEKLE = 11 * 3600000;
@@ -94,7 +94,7 @@ function degisen(top, once) {
 
 function oku(file) {
   const abs = path.resolve(file);
-  const ad = GOREV.exec(path.basename(abs));
+  const ad = gorevler.coz(path.basename(abs));
   if (!ad) ret('ad', { F: abs });
   const s = text(abs);
   if (s === null) ret('dosyaYok', { F: abs });
@@ -106,7 +106,7 @@ function oku(file) {
   }
   const eksik = ALANLAR.filter((k) => !a[k] || /^<.*>$/.test(a[k]));
   if (eksik.length) ret('eksik', { L: eksik.join(', ') });
-  return { file: abs, no: ad[1], ajan: ad[2].toLowerCase(), klasor: path.dirname(abs), metin: s, a };
+  return { file: abs, tur: ad.tur, ajan: ad.ajan, klasor: path.dirname(abs), metin: s, a };
 }
 
 function icinde(p, kok) {
@@ -158,7 +158,36 @@ function onaylar(klasor) {
 }
 
 function istem(g) {
-  return say('istem', { K: path.resolve(g.a['Kök']), G: g.file });
+  const is = g.tur ? gorevler.satir(g.metin, 'İş') : '';
+  return (is ? 'İş: ' + is + '\n' : '') + say('istem', { K: path.resolve(g.a['Kök']), G: g.file });
+}
+
+const bitti = (kok, file) => path.join(dir(kok), 'bitti', path.basename(kayit(kok, file)));
+
+function bagli(g) {
+  const kok = g.a['Kök'];
+  const haric = new Set([g.file, g.a.Rapor, ...g.a['Yazılacak'].split(',').map((x) => path.resolve(kok, x.trim().replace(/^`|`$/g, '')))].map((p) => key(path.resolve(p))));
+  const bul = new Set([path.join(g.klasor, 'plan.md')]);
+  for (const m of g.metin.matchAll(/`([^`\n]+\.md)`|([^\s`"'()<>[\]]+\.md)/gi)) {
+    const p = m[1] || m[2];
+    for (const f of [path.resolve(kok, p), path.resolve(g.klasor, p)]) if (!haric.has(key(f))) bul.add(f);
+  }
+  return sha([...bul].sort().map((f) => key(f) + ' ' + ozet(f)).join('\n'));
+}
+
+const raporNo = (file) => sha(text(file) + fs.statSync(file).mtimeMs);
+
+function tamam(file) {
+  try {
+    const g = oku(file);
+    const kok = g.a['Kök'];
+    const acik = read(kayit(kok, g.file));
+    const r = acik || read(bitti(kok, g.file));
+    if (!r || r.metin !== sha(g.metin) || r.bagli !== bagli(g)) return '';
+    if (acik ? !hazir(r) || r.reddedilen === raporNo(r.rapor) : ozet(r.rapor) !== r.raporOz) return '';
+    const d = (sonuc(r.rapor, text(r.rapor) || '') || [])[1];
+    return d && d !== 'TAKILDI' ? say('tamam', { D: d, F: r.rapor }) : '';
+  } catch { return ''; }
 }
 
 function taze(readLimit) {
@@ -208,12 +237,18 @@ function gorev(file, opt) {
   }
   taze(opt.readLimit);
   const once = opt.readLimit(g.ajan);
+  if (g.a.Boy === 'büyük' && !opt.gerekce) {
+    const sira = limit.ranking((a) => (a === g.ajan ? once : opt.readLimit(a)));
+    const son = sira[sira.length - 1];
+    if (son && son.agent === g.ajan && sira[0].weekly - son.weekly >= limit.NEAR) ret('agirIs', { A: g.ajan, L: limit.order(sira), B: sira[0].agent });
+  }
   if (once) damga(g);
   const foto_ = eski ? eski.foto : foto(top);
   bus.seal(kok);
   if (!eski) limit.clearStart(g.file);
   const at = Date.now();
-  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
+  write(kf, { gorev: g.file, ajan: g.ajan, boy: g.a.Boy, model: opt.model || '', effort: opt.effort || '', yaz: benim, rapor, foto: foto_, ret: eski ? eski.ret : 0, sure: eski ? eski.sure : 0, metin: sha(g.metin), bagli: bagli(g), gerekce: opt.gerekce || '', raporOz: ozet(rapor), at: eski ? eski.at : at, limit: once, limitAt: at });
+  try { fs.unlinkSync(bitti(kok, g.file)); } catch {}
   const kalan = limit.line(g.ajan, once, g.a.Boy);
   return istem(g) + (kalan ? '\n\n' + kalan : '') + '\n\n' + say('sonra', { S: slash(__filename) });
 }
@@ -252,13 +287,13 @@ function kabul(file, opt) {
   const d = sonuc(r.rapor, rap);
   if (!d) ret('raporDurum', { F: r.rapor });
   if (d[1] === 'TAKILDI') ret('takildi', { F: r.rapor });
-  const raporNo = sha(rap + fs.statSync(r.rapor).mtimeMs);
-  const ayni = r.reddedilen === raporNo;
+  const no = raporNo(r.rapor);
+  const ayni = r.reddedilen === no;
   const tur = ayni ? 0 : limit.worked(g.file, r.at, r.rapor);
   const sure = tur === null || r.sure === null ? null : (r.sure || 0) + tur;
   const dus = (k, map) => {
     limit.clearStart(g.file);
-    write(kf, { ...r, ret: r.ret + (ayni ? 0 : 1), sure, reddedilen: raporNo });
+    write(kf, { ...r, ret: r.ret + (ayni ? 0 : 1), sure, reddedilen: no });
     ret(k, map);
   };
   const once = alanDisi(kok, top, r);
@@ -269,6 +304,7 @@ function kabul(file, opt) {
   const sonra = alanDisi(kok, top, r);
   if (sonra.kotu.length) dus('disari', { L: sonra.kotu.join('\n  ') });
   fs.unlinkSync(kf);
+  write(bitti(kok, g.file), { metin: r.metin, bagli: r.bagli, rapor: r.rapor, raporOz: ozet(r.rapor) });
   const files = [...new Set([...sonra.iyi, slash(path.relative(top, g.file))])];
   const oz = ozler(top, files);
   for (const o of aciklar(kok)) write(kayit(kok, o.gorev), { ...o, foto: { ...o.foto, oz: { ...o.foto.oz, ...oz } } });
@@ -284,12 +320,26 @@ function birak(file) {
   return say('birakildi', { F: abs });
 }
 
-function yeni(ad, ajanlar, cwd, readLimit) {
+const slugla = (ad) => String(ad || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function sonTur(klasor) {
+  const rows = fs.readdirSync(klasor).map((f) => ({ f, g: gorevler.coz(f) })).filter((x) => x.g);
+  const tur = rows.reduce((m, x) => Math.max(m, x.g.tur || 1), 0);
+  const raporlu = rows.some((x) => (x.g.tur || 1) === tur && fs.existsSync(path.join(klasor, x.f.replace(/^(gorev-)?/, 'rapor-'))));
+  return tur ? tur + (raporlu ? 1 : 0) : 1;
+}
+
+function yeni(ad, ajanlar, cwd, opt) {
   const kok = bus.root(cwd);
-  const slug = String(ad || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = slugla(ad);
+  const is = String(opt.is || '').replace(/[,\s]+/g, ' ').trim();
   if (!slug) ret('kullanim');
   const kotu = ajanlar.find((a) => !AJANLAR.includes(a));
   if (kotu) ret('ajan', { F: kotu, L: AJANLAR.join(', ') });
+  if (ajanlar.length && !slugla(is)) ret('isYok');
+  if (opt.tur && !/^[1-9]\d?$/.test(opt.tur)) ret('kullanim');
+  const okunan = new Map();
+  const readLimit = (a) => { if (!okunan.has(a)) okunan.set(a, opt.readLimit(a)); return okunan.get(a); };
   if (ajanlar.length) taze(readLimit);
   const isler = path.join(kok, 'docs', 'isler');
   let var_ = [];
@@ -299,19 +349,27 @@ function yeni(ad, ajanlar, cwd, readLimit) {
   const klasor = path.join(isler, var_.pop() || gun + '-' + slug);
   fs.mkdirSync(klasor, { recursive: true });
   const out = [klasor];
-  let no = fs.readdirSync(klasor).reduce((m, f) => Math.max(m, Number((GOREV.exec(f) || [])[1]) || 0), 0);
+  const tur = Number(opt.tur) || sonTur(klasor);
+  const govde = (a) => 'tur' + tur + '-' + slugla(is) + '-' + a + '.md';
+  const dolu = ajanlar.map((a) => path.join(klasor, govde(a))).find((f) => fs.existsSync(f));
+  if (dolu) ret('gorevVar', { F: dolu });
+  const { proje, birlestir } = require('../hooks/mod.js');
+  const baslik = birlestir(proje(kok), String(ad).replace(/[,\s]+/g, ' ').trim());
   const taban = git(kok, ['rev-parse', '--short', 'HEAD']);
   for (const a of ajanlar) {
-    no += 1;
-    const nn = String(no).padStart(2, '0');
-    const f = path.join(klasor, 'gorev-' + nn + '-' + a + '.md');
+    const f = path.join(klasor, govde(a));
     fs.writeFileSync(f, say('sablon', {
-      K: kok, P: ozet(path.join(klasor, 'plan.md')) || 'yok', T: taban.ok ? taban.out.trim() : '<commit>',
-      R: path.join(klasor, 'rapor-' + nn + '-' + a + '.md'), S: slash(__filename), D: path.join(klasor, 'plan.md'),
+      I: say('isSatiri', { A: baslik, N: tur, I: is }), K: kok, P: ozet(path.join(klasor, 'plan.md')) || 'yok', T: taban.ok ? taban.out.trim() : '<commit>',
+      R: path.join(klasor, 'rapor-' + govde(a)), S: slash(__filename), D: path.join(klasor, 'plan.md'),
     }), { encoding: 'utf8', flag: 'wx' });
     out.push(f);
   }
-  if (ajanlar.length) out.push('', limit.board(readLimit));
+  if (ajanlar.length) {
+    out.push('', limit.board(readLimit));
+    const mesgul = aciklar(kok).map((r) => r.ajan);
+    const pay = limit.share(limit.ranking(readLimit), ajanlar, mesgul);
+    if (pay) out.push('', pay);
+  }
   return out.join('\n');
 }
 
@@ -362,11 +420,12 @@ function run(argv, cwd, readLimit = limit.readBestEffort) {
   const effort = (bayrak.find((x) => x.startsWith('--caba=')) || '').slice(7);
   if (cmd === 'durum') return durum(cwd);
   if (cmd === 'bekle') return bekle(cwd, { yaz: (s) => process.stdout.write(s + '\n') });
+  const deger = (ad) => (bayrak.find((x) => x.startsWith('--' + ad + '=')) || '').slice(ad.length + 3).trim();
   if (!a) ret('kullanim');
-  if (cmd === 'yeni') return yeni(a, rest, cwd, readLimit);
+  if (cmd === 'yeni') return yeni(a, rest, cwd, { readLimit, is: deger('is'), tur: deger('tur') });
   const f = path.resolve(cwd, a);
   if (cmd === 'ozet') return ozet(f) || ret('dosyaYok', { F: f });
-  if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model, effort, readLimit });
+  if (cmd === 'gorev') return gorev(f, { sahip: bayrak.includes('--sahip-onayi'), model, effort, readLimit, gerekce: deger('gerekce') });
   if (cmd === 'kabul') return kabul(f, { readLimit, dirty: bayrak.includes('--kirli') });
   if (cmd === 'birak') return birak(f);
   return ret('kullanim');
@@ -382,4 +441,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { run, biten, bekle, ozet, onaylar, Ret };
+module.exports = { run, tamam, biten, bekle, ozet, onaylar, Ret };

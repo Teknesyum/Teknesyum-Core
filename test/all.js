@@ -571,34 +571,44 @@ function testLanguage(root) {
   ok('a topic that mentions T0 does not take a held seat', md.yonetici(ekli, 'y3', false, '--- Proje T0 Hatası') === false && md.yonetici(ekli, 'y1', false) === true);
   ok('each app keeps its own T0 for a project', md.yonetici(ekli, 'c1', true, '', 'codex') === true && md.yonetici(ekli, 'c2', true, '', 'codex') === false && md.yonetici(ekli, 'a1', true, '', 'antigravity') === true && md.yonetici(ekli, 'y1', false) === true);
   {
-    const istem = (ad, no) => 'Kök: C:\\x\nGörevin: C:\\x\\docs\\isler\\2026-12-28-' + ad + '\\gorev-' + no + '-codex.md\nDosyayı oku.';
+    const istem = (ad, no) => 'Kök: C:\\x\\Atlas\nGörevin: C:\\x\\Atlas\\docs\\isler\\2026-12-28-' + ad + '\\gorev-' + no + '-codex.md\nDosyayı oku.';
     const ws = 'ad-isci-' + Date.now();
     const bosT0 = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-g-'));
     fs.mkdirSync(path.join(bosT0, '.git'));
     const g1 = md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '01'), null);
-    ok('a worker session is named after its task', g1 === '--- Proje Iskeleti G01' || g1 === '--- Proje İskeleti G01', g1);
+    ok('a worker session is named after its task', /^--- Atlas Proje [Iİ]skeleti G01$/.test(g1), g1);
     const ters = JSON.parse(md.handle({ hook_event_name: 'UserPromptSubmit', _host: 'codex', session_id: 'ters-bolu-' + Date.now(), cwd: bosT0, prompt: istem('proje-iskeleti', '05').replace(/\n/g, '\\\n') }) || '{}');
     ok('a worker prompt whose lines Codex ends with a backslash keeps its task name', / G05$/.test((ters.hookSpecificOutput || {}).sessionTitle || ''), JSON.stringify(ters));
     ok('and does not take the T0 seat', md.yonetici(bosT0, 'baska', true, '', 'codex') === true);
+    const tekrar = 'ad-isci2-' + Date.now();
+    const tur = (n, is) => 'İş: Atlas Gölge, ' + n + '. tur, ' + is + '\nKök: C:\\x\\Atlas\nGörevin: C:\\x\\Atlas\\docs\\isler\\2026-12-28-golge\\tur' + n + '-is-codex.md\nDosyayı oku.';
+    const w1 = md.ad({ session_id: tekrar, cwd: bosT0, _host: 'codex' }, tur(1, 'denetim'), null);
+    const w2 = md.ad({ session_id: tekrar, cwd: bosT0, _host: 'codex', session_title: w1 }, tur(2, 'plan onayı'), null);
+    ok('a worker title carries the project, the job and the round', w1 === '--- Atlas Gölge Tur 1' && w2 === '--- Atlas Gölge Tur 2', [w1, w2].join(' | '));
+    const agacli = istem('klasor-izleme', '01').replace(/x\\Atlas/g, 'x\\Atlas\\.claude\\worktrees\\ag-duzen');
+    ok('a worktree worker is named after the project, not the branch', /^--- Atlas Klasor [Iİ]zleme G01$/.test(md.isAdi(agacli)), md.isAdi(agacli));
     ok('the next task renames it', / G02$/.test(md.ad({ session_id: ws, cwd: bosT0, _host: 'codex' }, istem('proje-iskeleti', '02'), null)));
     ok('a worker title the owner set stays', md.ad({ session_id: ws, cwd: bosT0, _host: 'codex', session_title: 'Benim' }, istem('proje-iskeleti', '03'), null) === '');
     sweep(bosT0);
   }
+  const P = path.basename(repo);
   const ks = 'kayma-' + Date.now();
   const k1 = md.ad({ session_id: ks, cwd: repo }, 'tmp yoluna açtığım projeleri listele', null);
   const kj = (p) => md.ad({ session_id: ks, cwd: repo, session_title: k1 }, p, null);
   const same = kj('açtığım projelerin listesine bir tane daha ekle lütfen hemen');
   const short = kj('tamam devam');
   const d1 = kj('poco telefonuna evolution güncellemesi kurmak istiyorum nasıl yaparım');
-  const d2 = kj('kenar dokunma sorunu da var ekranın sağ tarafı tepki vermiyor');
-  ok('the title follows a lasting change of topic', k1 === '--- Tmp Yoluna Açtığım Projeleri' && !same && !short && !d1 && d2 === '--- Poco Telefonuna Evolution', [k1, same, short, d1, d2].join(' | '));
+  const ara = kj('kenar çizgileri daha ince görünse çok güzel olacak bence');
+  const d2b = kj('poco telefonu için evolution dosyasını nereden indireceğimi bulamadım');
+  const d2 = kj('evolution kurulumu sırasında telefonu kapatıp açmam gerekiyor sanırım');
+  ok('the title follows a lasting change of topic', k1 === '--- ' + P + ' Tmp Yoluna Açtığım Projeleri' && !same && !short && !d1 && !ara && !d2b && d2 === '--- ' + P + ' Poco Telefonu Evolution', [k1, same, short, d1, ara, d2b, d2].join(' | '));
   ok('a hand-set title is left alone', md.ad({ session_id: ks, cwd: repo, session_title: 'Benim Adım' }, 'bambaşka bir konu hakkında uzun bir soru soruyorum şimdi', null) === '' && md.ad({ session_id: ks, cwd: repo, session_title: 'Benim Adım' }, 'yine bambaşka ikinci bir konu hakkında uzun bir soru', null) === '');
   fs.writeFileSync(path.join(repo, 'README.md'), '# QuizLoop\n');
   ok('the project is spelled as its README title', md.proje(path.join(repo, 'src')) === 'QuizLoop');
   fs.unlinkSync(path.join(repo, 'README.md'));
   const sid = 'ad-' + Date.now();
   const first = md.ad({ session_id: sid, cwd: repo }, 'erken dominasyon taktiği', null);
-  ok('the first prompt titles the session', first === '--- Erken Dominasyon Taktiği', first);
+  ok('the first prompt titles the session', first === '--- ' + P + ' Erken Dominasyon Taktiği', first);
   ok('the title is set once', md.ad({ session_id: sid, cwd: repo, session_title: first }, 'başka bir şey', null) === '');
   ok('an app title over ours is put back once', md.ad({ session_id: sid, cwd: repo, session_title: 'LetsCode modülü' }, 'x', null) === first);
   ok('then a rename stays', md.ad({ session_id: sid, cwd: repo, session_title: 'Benim' }, 'x', null) === '');
@@ -606,12 +616,26 @@ function testLanguage(root) {
   const s1 = md.ad({ session_id: sl, cwd: repo }, 'hey', null);
   const s2 = md.ad({ session_id: sl, cwd: repo, session_title: s1 }, 'selam, naber?', null);
   const s3 = md.ad({ session_id: sl, cwd: repo, session_title: s1 }, 'ayarlar ekranı bozuk', null);
-  ok('a greeting is not a topic, the first real request names the session', s1 === '--- Sohbet' && !s2 && s3 === '--- Ayarlar Ekranı Bozuk', [s1, s2, s3].join(' | '));
+  ok('a greeting is not a topic, the first real request names the session', s1 === '--- Sohbet' && !s2 && s3 === '--- ' + P + ' Ayarlar Ekranı Bozuk', [s1, s2, s3].join(' | '));
   md.ad({ session_id: sl + 'e', cwd: repo }, 'hey', null);
   ok('a name the owner set after a greeting stays', md.ad({ session_id: sl + 'e', cwd: repo, session_title: 'Benim' }, 'ayarlar ekranı bozuk', null) === '');
   md.ad({ session_id: sl + 'g', cwd: repo }, 'hey', null);
   const sg = md.ad({ session_id: sl + 'g', cwd: repo, session_title: '--- Sohbet' }, 'Kök: x\nGörevin: C:\\x\\docs\\isler\\2026-12-28-proje-iskeleti\\gorev-01-codex.md\nDosyayı oku, yap, raporu orada yazan yola koy.', null);
   ok('a task after a greeting still names the worker', / G01$/.test(sg), sg);
+  const yollar = [
+    ['C:\\Users\\Administrator\\Desktop\\Projeler\\TezEdit\\Makale (Var)\\Dergi Görünümü Önizlemesi.pdf\nilgili projeyi incele ve çıktıyı onayla', 'Projeyi İncele Çıktıyı Onayla'],
+    ['C:\\Users\\Administrator\\Desktop\\Projeler\\TezEdit\\Makale (Var)\\Dergi Görünümü Önizlemesi.pdf', 'Dergi Görünümü Önizlemesi'],
+    ['C:\\Users\\Administrator\\Desktop\\Projeler\\VideoEdit\\docs\\whg-ml-angarya-2.md dosyasındaki istemi uygula', 'Whg-ml-angarya-2 İstemi Uygula'],
+    ['https://example.com/a/b/c\nayarlar sayfasını düzelt', 'Ayarlar Sayfasını Düzelt'],
+    ['/home/me/app/rapor.md\nyazım hatalarını düzelt', 'Yazım Hatalarını Düzelt'],
+  ];
+  for (const [istem, beklenen] of yollar) ok('a path or address never becomes the topic: ' + beklenen, md.konu(istem) === beklenen, md.konu(istem));
+  {
+    const cati = fs.mkdtempSync(path.join(os.tmpdir(), 'tkc-cati-'));
+    for (const d of ['.git', 'Bir/.git', 'Iki/.git']) fs.mkdirSync(path.join(cati, d), { recursive: true });
+    ok('a folder of projects takes the project from the path in the prompt', md.projeAdi(cati, path.join(cati, 'Iki', 'a.md') + ' dosyasını düzelt') === 'Iki' && md.projeAdi(cati, 'ayarları düzelt') === '', md.projeAdi(cati, path.join(cati, 'Iki', 'a.md') + ' dosyasını düzelt'));
+    sweep(cati);
+  }
   ok('a word that only starts like a greeting is kept', md.konu('test dosyasını düzelt') === 'Test Dosyasını Düzelt' && md.konu('sayfa düzeni bozuk') === 'Sayfa Düzeni Bozuk' && md.konu('test') === '', md.konu('test dosyasını düzelt'));
   ok('a title the owner set stays', md.ad({ session_id: sid + 'x', session_title: 'Benim', cwd: repo }, 'erken dominasyon', null) === '');
   const us = require(path.join(CORE, 'hooks', 'ust.js'));
@@ -3055,15 +3079,15 @@ function testEkip() {
     const okuma = (kalan, source, at) => ({ source, at, windows: { short: { remaining: kalan, reset: now + 3600000 }, weekly: { remaining: 80, reset: now + 86400000 } } });
     const oku = (kalan, yas = 1000) => (a) => a === 'claude' ? okuma(50, 'manual', now - yas) : okuma(kalan, 'agy', now - 1000);
     const redIs = (a, r) => { try { is.run(a, kok, r); return ''; } catch (e) { if (!(e instanceof is.Ret)) throw e; return e.message; } };
-    ok('limit: an old Claude value opens no job and names the renewal', /get_usage/.test(redIs(['yeni', 'Bayat Is', 'codex'], oku(63, 2 * 3600000))) && !fs.existsSync(path.join(kok, 'docs')));
-    ok('limit: a value the owner marked unreadable does not block', redIs(['yeni', 'Yok Is', 'codex'], (a) => a === 'claude' ? { source: 'manual', at: now - 2 * 3600000, windows: {} } : null) === '');
-    const tablo = is.run(['yeni', 'Limit Isi', 'codex', 'antigravity'], kok, oku(63));
+    ok('limit: an old Claude value opens no job and names the renewal', /get_usage/.test(redIs(['yeni', 'Bayat Is', 'codex', '--is=deneme'], oku(63, 2 * 3600000))) && !fs.existsSync(path.join(kok, 'docs')));
+    ok('limit: a value the owner marked unreadable does not block', redIs(['yeni', 'Yok Is', 'codex', '--is=deneme'], (a) => a === 'claude' ? { source: 'manual', at: now - 2 * 3600000, windows: {} } : null) === '');
+    const tablo = is.run(['yeni', 'Limit Isi', 'codex', 'antigravity', '--is=deneme'], kok, oku(63));
     ok('limit: opening a job for two agents prints the table', /antigravity/.test(tablo) && /63%/.test(tablo), tablo);
     const eskiTablo = require(path.join(CORE, 'hooks', 'limit.js')).board(oku(63, 2 * 3600000));
     ok('limit: an old hand-written value is marked and the way to renew it is named', /bayat|stale/.test(eskiTablo) && /get_usage/.test(eskiTablo), eskiTablo);
-    ok('limit: one agent gets the table too', /63%/.test(is.run(['yeni', 'Tek Is', 'codex'], kok, oku(63))));
-    const gorev = tablo.split('\n').find((x) => /gorev-01-codex\.md$/.test(x));
-    const rapor = gorev.replace('gorev-', 'rapor-');
+    ok('limit: one agent gets the table too', /63%/.test(is.run(['yeni', 'Tek Is', 'codex', '--is=deneme'], kok, oku(63))));
+    const gorev = tablo.split('\n').find((x) => /tur1-deneme-codex\.md$/.test(x));
+    const rapor = gorev.replace('tur1-', 'rapor-tur1-');
     fs.writeFileSync(gorev, ['Kök: ' + kok, 'Plan: yok', 'Taban: HEAD', 'Yazılacak: a.js', 'Kabul: node -e "0"', 'Boy: küçük', 'Rapor: ' + rapor].join('\n') + '\n\nMetin\n');
     const bos = is.run(['gorev', gorev], kok, oku(0));
     ok('limit: an empty agent gets a warning with the reset time', /0%/.test(bos) && /(Bu işe yetmiyor|Not enough).*\d{1,2}:\d{2}/.test(bos), bos);
@@ -3073,11 +3097,11 @@ function testEkip() {
     ok('bekle: a passed limit lists what is still out', /bekliyor|waiting/.test(is.bekle(kok, { sure: 1, ara: 10 })));
     ok('ekip: an open task needs no reminder', de('Codex ve Antigravity ne yaptı', 'e3') === '');
     fs.writeFileSync(rapor, 'Durum: BİTTİ\n');
-    ok('biten: a finished report is announced with its path', is.biten(kok).includes('rapor-01-codex.md'), is.biten(kok));
+    ok('biten: a finished report is announced with its path', is.biten(kok).includes('rapor-tur1-deneme-codex.md'), is.biten(kok));
     const acilis = String(require(path.join(CORE, 'hooks', 'count.js')).handle({ hook_event_name: 'SessionStart', source: 'startup', cwd: kok, session_id: 's9' }));
     const gelen = [];
-    ok('bekle: the wait ends with the report path', is.bekle(kok, { sure: 50, ara: 10, yaz: (x) => gelen.push(x) }).includes('rapor-01-codex.md') && gelen.length === 1, gelen.join());
-    ok('biten: the session start carries it', acilis.includes('rapor-01-codex.md'), acilis);
+    ok('bekle: the wait ends with the report path', is.bekle(kok, { sure: 50, ara: 10, yaz: (x) => gelen.push(x) }).includes('rapor-tur1-deneme-codex.md') && gelen.length === 1, gelen.join());
+    ok('biten: the session start carries it', acilis.includes('rapor-tur1-deneme-codex.md'), acilis);
     const lib = require(path.join(CORE, 'hooks', 'lib.js'));
     const defterF = path.join(kok, '.claude', 'acik.md');
     fs.writeFileSync(defterF, '- [ ] Kalan is — 2026-12-31 — bekliyor\n');
@@ -3087,6 +3111,19 @@ function testEkip() {
     const yeter = is.run(['gorev', gorev], kok, oku(63));
     ok('limit: enough left means no warning', /63%/.test(yeter) && !/yetmiyor|Not enough/.test(yeter) && fs.readFileSync(gorev, 'utf8').match(/^Limit:/gm).length === 1, yeter);
     ok('limit: an unread limit adds nothing', is.run(['gorev', gorev], kok, () => null).split('\n\n')[0].split('\n').length === 4 && !/%/.test(is.run(['gorev', gorev], kok, () => null)));
+
+    const pay = (c, x, a) => (ajan) => ({ source: 'manual', at: now - 1000, windows: { short: { remaining: 90, reset: now + 3600000 }, weekly: { remaining: { claude: c, codex: x, antigravity: a }[ajan], reset: now + 86400000 } } });
+    const esit = is.run(['yeni', 'Pay Isi', 'antigravity', '--is=deneme'], kok, pay(63, 50, 51));
+    ok('pay: the weekly order counts Claude too and names who gets the heaviest job', /claude 63%, antigravity 51%, codex 50%/.test(esit) && /(En ağır işin sahibi: claude|heaviest job goes to claude)/.test(esit), esit);
+    is.run(['birak', gorev], kok, () => null);
+    const bosta = is.run(['yeni', 'Pay Isi Iki', 'antigravity', '--is=deneme'], kok, pay(63, 50, 51));
+    ok('pay: an idle agent with a close share is named', /(Payı yakın ama boşta|Idle with a close share)[^\n]*codex 50%/.test(bosta), bosta);
+    ok('pay: an agent far below is not called idle', !/boşta|Idle/.test(is.run(['yeni', 'Pay Isi Uc', 'antigravity', '--is=deneme'], kok, pay(63, 20, 51))));
+    fs.writeFileSync(gorev, fs.readFileSync(gorev, 'utf8').replace('Boy: küçük', 'Boy: büyük'));
+    ok('pay: a large job for the lowest share is refused', /--gerekce/.test(redIs(['gorev', gorev], pay(63, 30, 51))));
+    ok('pay: a close share takes the large job', redIs(['gorev', gorev], pay(55, 50, 51)) === '');
+    is.run(['birak', gorev], kok, () => null);
+    ok('pay: a written reason lets it through', redIs(['gorev', gorev, '--gerekce=bu depoyu o biliyor'], pay(63, 30, 51)) === '');
 
     const red = (c) => yasak.decide({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd: kok, session_id: 'y1', tool_input: { command: c } }).hookSpecificOutput;
     const deg = red('rm -rf $p');
@@ -3115,13 +3152,17 @@ function testIs() {
   g('add', '-A');
   g('commit', '-qm', 'ilk');
 
-  const out = dene('yeni', 'Şema Işi', 'codex', 'antigravity').s.split('\n');
-  ok('is: yeni opens one dated folder and numbers the tasks', /\d{4}-\d{2}-\d{2}-sema-isi$/.test(out[0]) && /gorev-01-codex\.md$/.test(out[1]) && /gorev-02-antigravity\.md$/.test(out[2]), out.join('\n'));
-  ok('is: an unknown agent is refused', !dene('yeni', 'x', 'kimse').ok);
+  const out = dene('yeni', 'Şema Işi', 'codex', 'antigravity', '--is=Şema denetimi').s.split('\n');
+  ok('is: yeni opens one dated folder and names the round and the job', /\d{4}-\d{2}-\d{2}-sema-isi$/.test(out[0]) && /tur1-sema-denetimi-codex\.md$/.test(out[1]) && /tur1-sema-denetimi-antigravity\.md$/.test(out[2]), out.join('\n'));
+  ok('is: an unknown agent is refused', !dene('yeni', 'x', 'kimse', '--is=a').ok);
+  ok('is: a round without a job name is refused', /--is=/.test(dene('yeni', 'x', 'codex').s) && !dene('yeni', 'x', 'codex').ok);
+  ok('is: the same task is not opened twice', /--tur/.test(dene('yeni', 'Şema Işi', 'codex', '--is=Şema denetimi').s));
+  ok('is: a round nobody has answered yet stays the current one', /tur1-ek-codex\.md/.test(dene('yeni', 'Şema Işi', 'codex', '--is=ek').s));
+  fs.unlinkSync(path.join(out[0], 'tur1-ek-codex.md'));
   const klasor = out[0];
   const plan = path.join(klasor, 'plan.md');
   const [g1, g2] = [out[1], out[2]];
-  const rap = (f) => f.replace('gorev-', 'rapor-');
+  const rap = (f) => path.join(path.dirname(f), 'rapor-' + path.basename(f).replace('gorev-', ''));
   ok('is: an unfilled template does not go out', /Yazılacak, Kabul, Boy/.test(dene('gorev', g1).s), dene('gorev', g1).s);
   const doldur = (f, o) => fs.writeFileSync(f, Object.entries({ 'Kök': kok, Plan: 'yok', Taban: 'HEAD', 'Yazılacak': 'src/a.js', Kabul: 'node -e "0"', Boy: 'küçük', Rapor: rap(f), ...o }).map(([k, v]) => k + ': ' + v).join('\n') + '\n\nMetin\n');
   for (const [ad, o] of [
@@ -3144,7 +3185,7 @@ function testIs() {
   ok('is: a valid task prints a prompt of at most five lines with the full path', c1.ok && c1.s.split('\n\n')[0].split('\n').length <= 5 && c1.s.includes(g1), c1.s);
   ok('is: the prompt is followed by the wait that saves the owner a message', /is\.js" bekle/.test(c1.s) && /run_in_background/.test(c1.s), c1.s);
   doldur(g2, { 'Yazılacak': 'src' });
-  ok('is: a folder over another open task is refused', /src\/a\.js|gorev-01/.test(dene('gorev', g2).s) && !dene('gorev', g2).ok);
+  ok('is: a folder over another open task is refused', /src\/a\.js|tur1-sema-denetimi-codex/.test(dene('gorev', g2).s) && !dene('gorev', g2).ok);
   doldur(g2, { 'Yazılacak': 'src/b.js' });
   ok('is: disjoint tasks run side by side', dene('gorev', g2).ok);
   ok('is: durum lists both', dene('durum').s.split('\n').length === 2);
@@ -3165,7 +3206,7 @@ function testIs() {
   ok('is: an accepted, uncommitted task does not count against the next one', k0.ok && !/src\/a\.js/.test(k0.s), k0.s);
   g('checkout', '--', 'src/a.js', 'src/b.js');
   fs.unlinkSync(rap(g2));
-  ok('is: durum is empty once both are accepted', dene('durum').s.split('\n').length === 1 && !/gorev-/.test(dene('durum').s));
+  ok('is: durum is empty once both are accepted', dene('durum').s.split('\n').length === 1 && !/codex|antigravity/.test(dene('durum').s));
   dene('gorev', g2);
 
   fs.writeFileSync(rap(g2), 'Durum: BİTTİ\n');
@@ -3178,7 +3219,7 @@ function testIs() {
   ok('is: a deletion outside the scope is caught', /baska\.js/.test(dene('kabul', g2).s));
   g('checkout', '--', 'baska.js');
   ok('is: a third round is refused', !dene('gorev', g2).ok);
-  ok('is: birak frees the scope', dene('birak', g2).ok && !/gorev-02/.test(dene('durum').s));
+  ok('is: birak frees the scope', dene('birak', g2).ok && !/antigravity/.test(dene('durum').s));
   g('checkout', '--', 'src/b.js');
 
   const g3 = path.join(klasor, 'gorev-03-codex.md');
@@ -3236,7 +3277,37 @@ function testIs() {
   const k4 = dene('kabul', g3);
   ok('is: an approval is accepted by its decision', k4.ok, k4.s);
 
-  const p = c1.s;
+  {
+    const ac = (is_, t) => dene('yeni', 'Gölge İşi', 'codex', '--is=' + is_, ...(t || [])).s.split('\n')[1];
+    const doldur2 = (f) => fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^Yazılacak:.*$/m, 'Yazılacak: src/a.js').replace(/^Kabul:.*$/m, 'Kabul: node -e "0"').replace(/^Boy:.*$/m, 'Boy: küçük').replace('## Kurallar', 'Bağlı: docs/ek.md\n\n## Kurallar').replace('## Rules', 'Linked: docs/ek.md\n\n## Rules'));
+    yaz('docs/ek.md', 'bir\n');
+    const t1 = ac('denetim');
+    doldur2(t1);
+    const i1 = dene('gorev', t1).s.split('\n\n')[0];
+    fs.writeFileSync(rap(t1), 'Durum: TAKILDI\n');
+    ok('tamam: a stuck report does not count as finished', is.tamam(t1) === '');
+    fs.writeFileSync(rap(t1), 'Durum: BİTTİ\n');
+    ok('tamam: a report waiting for acceptance counts', is.tamam(t1).includes(rap(t1)), is.tamam(t1));
+    const kt = dene('kabul', t1);
+    ok('tamam: an accepted task says so when it comes back', kt.ok && /(zaten tamamlandı|already finished)/.test(is.tamam(t1)) && is.tamam(t1).includes(rap(t1)), kt.s + is.tamam(t1));
+    const hk = JSON.parse(mod.handle({ hook_event_name: 'UserPromptSubmit', session_id: 'tamam-' + process.pid, cwd: kok, prompt: i1 }) || '{}');
+    ok('tamam: the worker is told on the prompt', /(zaten tamamlandı|already finished)/.test(JSON.stringify(hk)), JSON.stringify(hk));
+    yaz('docs/ek.md', 'iki\n');
+    ok('tamam: a changed linked document runs the task again', is.tamam(t1) === '');
+    yaz('docs/ek.md', 'bir\n');
+    fs.renameSync(rap(t1), rap(t1) + '.x');
+    ok('tamam: a missing report runs the task again', is.tamam(t1) === '');
+    fs.renameSync(rap(t1) + '.x', rap(t1));
+    ok('tamam: and back to the same inputs it is finished', is.tamam(t1) !== '');
+    const t2 = ac('plan onayı');
+    doldur2(t2);
+    const i2 = dene('gorev', t2).s.split('\n\n')[0];
+    ok('is: a second round for the same agent reads differently in the name and the prompt', /tur1-denetim-codex\.md$/.test(t1) && /tur2-plan-onayi-codex\.md$/.test(t2) &&
+      /^İş: .*Gölge İşi, (1\. tur|round 1), denetim\nKök: /.test(i1) && /^İş: .*Gölge İşi, (2\. tur|round 2), plan onayı\nKök: /.test(i2), [t2, i1, i2].join('\n'));
+    ok('is: the named prompt is still a worker prompt', mod.items(i2) === 0);
+    dene('birak', t2);
+  }
+  const p = c1.s.split('\n\n')[0];
   ok('worker prompt counts as no job list', mod.items(p) === 0 && mod.items(p.replace(/\n/g, '\r\n')) === 0);
   ok('ordinary prompts still count', mod.items('birinci işi yap\nikinci işi yap') === 2 && mod.items('- a\n- b\n- c') === 3);
   ok('a pasted worker answer counts as no job list', mod.items('BİTTİ\n' + rap(g1)) === 0 && mod.items('Durum: BİTTİ\n' + rap(g1) + '\nONAY\n' + path.join(klasor, 'onay-codex.md')) === 0);
@@ -3397,6 +3468,7 @@ function testLimit() {
     const hizli = [2, 9, 4].map((minutes, i) => ({ ...saved, points: {}, minutes, at: now + i }));
     ok('limit: speed shows the median with its sample count and does not feed the cost estimate',
       /4 (min|dk) \(3\)/.test(limit.table({}, 'orta', hizli, now)) && limit.estimates(hizli, 'codex', 'orta', 'short') === null);
+    fs.appendFileSync(taskFile, '\nEk istek\n');
     require('../core/hooks/mod.js').handle({ hook_event_name: 'UserPromptSubmit', session_id: 'hiz', cwd: kok,
       prompt: 'Kök: ' + kok + '\nGörevin: ' + taskFile + '\nDosyayı oku.' });
     fs.utimesSync(report, new Date(Date.now() + 120000), new Date(Date.now() + 120000));

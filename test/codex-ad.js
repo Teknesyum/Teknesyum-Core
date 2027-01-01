@@ -66,7 +66,7 @@ function test({ ok, sweep }) {
 
     const job = randomUUID();
     ask(job, 'Oturum listesi');
-    ok('Sonraki oturum iş adını alır', names.get(job) === '--- Oturum Listesi');
+    ok('Sonraki oturum iş adını alır', names.get(job) === '--- Deneme Projesi Oturum Listesi');
 
     const worker = randomUUID();
     const jobPrompt = 'Kök: C:\\Projeler\\Çok Uzun Bir Codex Örnek Projesi\\Alt Klasör\n' +
@@ -74,13 +74,13 @@ function test({ ok, sweep }) {
     const defaultName = jobPrompt.slice(0, 59).trimEnd() + '…';
     names.set(worker, defaultName);
     ask(worker, jobPrompt);
-    ok('Kısaltılmış otomatik ad işçi adına yer açar', names.get(worker) === '--- Oturum Adlari G01');
+    ok('Kısaltılmış otomatik ad işçi adına yer açar', names.get(worker) === '--- Alt Klasör Oturum Adlari G01');
     names.set(worker, defaultName);
     ask(worker, undefined, 'Stop');
     const afterStop = updates.length;
     ask(worker, undefined, 'Stop');
     ok('Stop otomatik ad tekrar gelirse işçi adını bir kez uygular',
-      names.get(worker) === '--- Oturum Adlari G01' && updates.length === afterStop);
+      names.get(worker) === '--- Alt Klasör Oturum Adlari G01' && updates.length === afterStop);
 
     names.set(worker, '--- Sahibin Adı');
     ask(worker, jobPrompt);
@@ -88,14 +88,23 @@ function test({ ok, sweep }) {
     ok('Sahibin elle koyduğu ad önek taşısa da korunur',
       names.get(worker) === '--- Sahibin Adı' && updates.length === afterStop);
 
+    const gercek = 'Kök: C:\\Users\\Administrator\\Desktop\\Projeler\\Atlas\\\nGörevin: C:\\Users\\Administrator\\Desktop\\Projeler\\Atlas\\docs\\isler\\2027-01-01-golge\\gorev-01-codex.md\\\nDosyayı oku.';
+    const duzAd = gercek.replace(/\\\n/g, ' ').slice(0, 59).trimEnd() + '…';
+    const flat = randomUUID();
+    names.set(flat, duzAd);
+    ask(flat, gercek);
+    ok('Satırları birleştirilmiş önizleme elle konmuş ad sayılmaz', names.get(flat) === '--- Atlas Golge G01', names.get(flat) + ' | ' + duzAd);
+    const yazilan = requests(flat, '--- Atlas Golge G01', { id: flat, name: duzAd, preview: gercek });
+    ok('Resmi çağrı da birleştirilmiş önizlemenin üstüne yazar', yazilan.length === 4);
+
     const retry = randomUUID();
     available = false;
     const failed = ask(retry, jobPrompt);
     available = true;
     ask(retry, undefined, 'Stop');
-    ok('İlk çağrı başarısızsa istem ilerler ve Stop tekrar dener', !failed.decision && names.get(retry) === '--- Oturum Adlari G01');
+    ok('İlk çağrı başarısızsa istem ilerler ve Stop tekrar dener', !failed.decision && names.get(retry) === '--- Alt Klasör Oturum Adlari G01');
 
-    const desired = '--- Oturum Adlari G01';
+    const desired = '--- Alt Klasör Oturum Adlari G01';
     const rpc = requests(worker, desired, { id: worker, name: defaultName, preview: jobPrompt });
     ok('Resmi çağrı el sıkışır ve doğru oturumu okuyup adlandırır',
       rpc.map((call) => call.method).join(',') === 'initialize,initialized,thread/read,thread/name/set' &&
@@ -116,8 +125,8 @@ function test({ ok, sweep }) {
 
 if (require.main === module) {
   test({
-    ok(name, condition) {
-      console.log((condition ? 'OK ' : 'FAIL ') + name);
+    ok(name, condition, note) {
+      console.log((condition ? 'OK ' : 'FAIL ') + name + (condition || !note ? '' : ' ' + note));
       if (!condition) process.exitCode = 1;
     },
     sweep(dir) { fs.rmSync(dir, { recursive: true, force: true }); },

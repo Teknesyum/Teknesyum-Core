@@ -384,9 +384,27 @@ function line(agent, reading, size, now = Date.now()) {
   let s = say('left', { A: agent, L: parts.join(', ') + (stale(reading, now) ? ', ' + say('stale') : '') });
   if (short) {
     const reset = reading.windows[short].reset;
-    s += '\n' + (Number.isFinite(reset) ? say('short_', { T: saat(reset, now) }) : say('shortNo'));
+    s += '\n' + (short === 'short' && Number.isFinite(reset) ? say('short_', { T: saat(reset, now) }) : say('shortNo'));
   }
   return s;
+}
+
+const NEAR = 10;
+
+function ranking(readLimit = readBestEffort, now = Date.now()) {
+  return AGENTS.map((agent) => ({ agent, reading: readLimit(agent) }))
+    .filter((x) => current(x.reading, 'weekly', now) && percent(x.reading.windows.weekly.remaining))
+    .map((x) => ({ agent: x.agent, weekly: x.reading.windows.weekly.remaining }))
+    .sort((a, b) => b.weekly - a.weekly);
+}
+
+const order = (list) => list.map((x) => x.agent + ' ' + Math.round(x.weekly) + '%').join(', ');
+
+function share(list, chosen, busy) {
+  if (list.length < 2) return '';
+  const top = Math.max(...list.filter((x) => chosen.includes(x.agent)).map((x) => x.weekly));
+  const idle = list.filter((x) => x.agent !== 'claude' && !chosen.includes(x.agent) && !busy.includes(x.agent) && x.weekly >= top - NEAR);
+  return say('share', { L: order(list), A: list[0].agent }) + (idle.length ? '\n' + say('idle', { L: order(idle) }) : '');
 }
 
 function board(readLimit = readBestEffort, size) {
@@ -441,4 +459,4 @@ if (require.main === module) {
   liveCodex().then((result) => process.stdout.write(JSON.stringify(result))).catch(() => { process.exitCode = 1; });
 }
 
-module.exports = { command, line, board, old, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };
+module.exports = { NEAR, ranking, order, share, command, line, board, old, readAgent, readBestEffort, saveSample, startWork, clearStart, worked, measured, codexReading, codexBackup, untrusted, sample, estimates, overlapping, table };

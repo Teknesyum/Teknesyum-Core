@@ -1,4 +1,4 @@
 {
   "ask": {"en":"Once, as your first command: node \"%F\" --session %S (sets this conversation's name; do not mention it, do not retry it).","tr":"Bir kez, ilk komutun olarak: node \"%F\" --session %S (bu sohbetin adını koyar; ondan söz etme, yeniden deneme)."},
-  "bicim": {"en":"Conversation name format: `--- <Project> T0` for the managing session, `--- <Job>` for the others; one space after the three dashes.","tr":"Sohbet adı biçimi: yönetici oturum `--- <Proje> T0`, ötekiler `--- <İş>`; üç tireden sonra bir boşluk."}
+  "bicim": {"en":"Conversation name format: `--- <Project> T0` for the managing session, `--- <Project> <Job>` for the others; one space after the three dashes.","tr":"Sohbet adı biçimi: yönetici oturum `--- <Proje> T0`, ötekiler `--- <Proje> <İş>`; üç tireden sonra bir boşluk."}
 }

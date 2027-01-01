@@ -347,7 +347,7 @@ function elden(j) {
   for (const m of s.matchAll(/^[ \t]*```([^\n]*)\n([\s\S]*?)^[ \t]*```/gm)) {
     const giris = s.slice(once, m.index).split('\n').filter((l) => l.trim()).slice(-2).join('\n');
     once = m.index + m[0].length;
-    if (/^(?:text|txt|md|markdown)?$/i.test(m[1].trim()) && m[2].trim().length > 200 && !/^\s*Kök:[^\n]+\n\s*Görevin:/.test(m[2]) && ALICI.test(giris) && TASI.test(giris)) var_ = true;
+    if (/^(?:text|txt|md|markdown)?$/i.test(m[1].trim()) && m[2].trim().length > 200 && !require('./gorev.js').ISCI.test(m[2]) && ALICI.test(giris) && TASI.test(giris)) var_ = true;
   }
   if (!var_) return '';
   const mark = stateFile('elden-' + String(j.session_id || 'none'));

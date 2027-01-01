@@ -52,11 +52,14 @@ function firstPrompt(input) {
 }
 
 function automatic(name, preview) {
-  const line = typeof preview === 'string' ? preview.trimStart().split(/\r?\n/, 1)[0].trimEnd() : '';
-  if (!name || !line) return false;
-  if (name === line) return true;
-  const prefix = line.slice(0, PREVIEW_TITLE_LENGTH - 1);
-  return line.length > prefix.length && name === prefix.trimEnd() + '…';
+  if (!name || typeof preview !== 'string') return false;
+  const text = preview.trim();
+  const clean = text.replace(/\\+(?=\r?\n|$)/g, '');
+  return [text, clean].flatMap((t) => [t.split(/\r?\n/, 1)[0].trimEnd(), t.replace(/\s+/g, ' ')]).some((line) => {
+    if (!line) return false;
+    const prefix = line.slice(0, PREVIEW_TITLE_LENGTH - 1);
+    return name === line || (line.length > prefix.length && name === prefix.trimEnd() + '…');
+  });
 }
 
 function executable() {

@@ -218,7 +218,8 @@ const LIST = /^\s*(\d+[.)]|[-*•])\s+\S/;
 const RAW = /^\s|^(at |File "|Traceback|PS |\$ |[{}<>\[\]#])|```/;
 const EVENT = /<(task-notification|system-reminder|ci-monitor-event)\b/;
 
-const ISCI = /^\s*Kök:[^\n]+\n\s*Görevin:[^\n]+/;
+const gorevler = require('./gorev.js');
+const { ISCI } = gorevler;
 const CEVAP = /^\s*(?:(?:Durum|Karar):\s*)?`?(?:BİTTİ|TAKILDI|ONAY|REVİZYON)`?\.?\s*$|docs[\\/]isler[\\/]\S*(?:rapor|onay)-[^\s\\/]+\.md/i;
 
 function isci(session, prompt) {
@@ -478,7 +479,10 @@ function temiz(text) {
   return q ? t('mod.temiz') + '\n' + t('mod.fableAsk').replace('%Q', q) : t('mod.temiz');
 }
 
+const ana = (dir) => String(dir || '').replace(/[\\/]\.claude[\\/]worktrees[\\/].*$/, '');
+
 function kok(cwd) {
+  cwd = ana(cwd);
   let dir = cwd;
   for (;;) {
     if (fs.existsSync(path.join(dir, '.git'))) return dir;
@@ -526,29 +530,101 @@ function yonetici(cwd, sid, sor, baslik, host) {
   return true;
 }
 
-const BOS = new Set('bu şu o bir ve ile de da mi mı mu mü ne nedir nasıl neden niye için gibi var yok çok daha en ama bana beni sen biz bunu şunu şimdi lütfen yap et olsun olur misal birde hem the a an and or of to for is are what how why please'.split(' '));
+const BOS = new Set('bu şu o bir ve ile de da mi mı mu mü ne nedir nasıl neden niye için gibi var yok çok daha en ama bana beni sen biz bunu şunu şimdi lütfen yap et olsun olur misal birde hem tamam evet hayır peki aynen gerek gereken lazım olarak ise ya yani hani işte veya ilgili olduğu dosyasındaki dosyadaki klasöründeki arasındaki the a an and or of to for is are what how why please'.split(' '));
 
 const SELAM = /^\s*(?:(?:hey+|hi|hello|yo|selam(?:lar)?|merhaba(?:lar)?|mrb|slm|sa|naber|nbr|nasılsın|günaydın|iyi (?:günler|akşamlar|geceler)|(?:test|deneme)(?=[\s.!?]*$))(?=$|[^\p{L}\p{N}])[\s,.!?:)]*)+/iu;
 const GECICI = '--- Sohbet';
 
-function konu(prompt) {
-  const line = String(prompt).replace(SELAM, '').replace(/<\/?[\w-]+(\s[^>]*)?>/g, '\n').split('\n').find((l) => /\p{L}/u.test(l)) || '';
-  const words = line.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter((w) => w.length > 1 && !BOS.has(w.toLocaleLowerCase('tr'))).slice(0, 4);
+const ADRES = /https?:\/\/[^\s<>"'`]+/giu;
+const WIN_YOL = /(?<![\p{L}\p{N}])[A-Za-z]:[\\/](?:[^\\/:*?"<>|\n]+[\\/])*(?:[^\\/:*?"<>|\n]*?\.[A-Za-z0-9]{1,8}(?![\p{L}\p{N}.\\/])|[^\s\\/:*?"<>|]*)/gu;
+const DUZ_YOL = /(?<![\p{L}\p{N}.:~\\/])(?:~|\.{1,2})?\/(?:[^\s\\/:*?"<>|]+\/)+[^\s\\/:*?"<>|]*/gu;
+const KISA_YOL = /(?<![\p{L}\p{N}.:~\\/-])[\p{L}\p{N}_.-]+(?:[\\/][\p{L}\p{N}_.-]+)+\.[A-Za-z0-9]{1,8}(?![\p{L}\p{N}\\/])/gu;
+
+function uc(yol) {
+  const p = yol.split(/[\\/]+/).filter(Boolean);
+  return (p[p.length - 1] || '').replace(/(?<=.)\.[A-Za-z0-9]{1,8}$/, '').replace(/^[A-Za-z]:$/, '');
+}
+
+function adres(url) {
+  const [yer, ...p] = url.replace(/^https?:\/\//i, '').split(/[?#]/)[0].split('/').filter(Boolean);
+  const son = p[p.length - 1] || '';
+  if (son.length > 2 && /\p{L}/u.test(son) && !/^(watch|index|search)\b/i.test(son)) return uc(son);
+  return (yer || '').split('.').slice(0, -1).sort((a, b) => b.length - a.length)[0] || '';
+}
+
+function sade(line) {
+  const ad = [];
+  const al = (x) => { ad.push(x); return ' \u0001 '; };
+  let s = line.slice(0, 1000).replace(ADRES, (u) => al(adres(u)));
+  const tam = s.trim();
+  if (/^(?:~|\.{1,2})?\/.*\/.*\.[A-Za-z0-9]{1,8}$/.test(tam)) s = al(uc(tam));
+  s = s.replace(WIN_YOL, (p) => al(uc(p))).replace(DUZ_YOL, (p) => al(uc(p))).replace(KISA_YOL, (p) => al(uc(p)));
+  let i = 0;
+  return { dolu: s.replace(/\u0001/g, () => ad[i++]), yalin: s.replace(/\u0001/g, ' ') };
+}
+
+const sozler = (s) => s.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/)
+  .filter((w) => w.length > 1 && /[\p{L}\p{N}]/u.test(w) && !BOS.has(w.toLocaleLowerCase('tr')));
+
+const buyut = (w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1);
+
+function sigdir(words, sinir) {
   let out = '';
-  for (const w of words.map((x) => x.charAt(0).toLocaleUpperCase('tr') + x.slice(1))) {
-    if ((out + ' ' + w).trim().length > 32) break;
-    out = (out + ' ' + w).trim();
+  for (const w of words.map(buyut)) {
+    if (out && (out + ' ' + w).length > sinir) break;
+    out = (out + ' ' + w).trim().slice(0, sinir);
   }
   return out;
 }
 
+function konu(prompt) {
+  const lines = String(prompt).replace(SELAM, '').replace(/<\/?[\w-]+(\s[^>]*)?>/g, '\n').split('\n').filter((l) => /\p{L}/u.test(l)).slice(0, 40).map(sade);
+  const line = lines.find((l) => sozler(l.yalin).length > 1) || lines.find((l) => sozler(l.yalin).length) || lines[0];
+  return line ? sigdir(sozler(line.dolu).slice(0, 4), 32) : '';
+}
+
+const duz = (s) => fold(String(s)).replace(/[^a-z0-9]/g, '');
+
+function birlestir(pr, metin) {
+  if (!pr) return metin;
+  const words = metin.split(' ');
+  let on = '';
+  for (let i = 0; i < words.length; i++) {
+    on += duz(words[i]);
+    if (on === duz(pr)) return [pr, ...words.slice(i + 1)].join(' ');
+    if (!duz(pr).startsWith(on)) break;
+  }
+  return pr + ' ' + metin;
+}
+
+const gitli = (dir) => !!dir && fs.existsSync(path.join(dir, '.git'));
+
+function cokProjeli(dir) {
+  try { return fs.readdirSync(dir, { withFileTypes: true }).some((d) => d.isDirectory() && gitli(path.join(dir, d.name))); } catch { return false; }
+}
+
+function projeAdi(cwd, prompt) {
+  const k = ana(gorevler.satir(prompt, 'Kök'));
+  if (k) return fs.existsSync(k) ? proje(k) : uc(k + '/');
+  if (/[\\/]scratch-workspaces[\\/]/i.test(cwd)) return '';
+  const dir = kok(cwd);
+  if (dir && !cokProjeli(dir)) return proje(cwd);
+  const s = String(prompt || '').slice(0, 4000);
+  for (const p of [...(s.match(WIN_YOL) || []), ...(s.match(DUZ_YOL) || [])]) {
+    const d = path.isAbsolute(p) ? kok(ana(p)) : '';
+    if (gitli(d) && !cokProjeli(d)) return proje(d);
+  }
+  return '';
+}
+
 function isAdi(prompt) {
-  const m = /^\s*Görevin:\s*(.+?)\s*$/m.exec(String(prompt || ''));
-  const p = m ? m[1].split(/[\\/]/) : [];
-  const no = /^gorev-(\d+)-/i.exec(p[p.length - 1] || '');
-  const is = (p[p.length - 2] || '').replace(/^\d{4}-\d{2}-\d{2}-/, '').split('-').filter(Boolean)
-    .map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' ');
-  return no && is ? '--- ' + is + ' G' + no[1] : '';
+  const p = gorevler.satir(prompt, 'Görevin').split(/[\\/]/);
+  const g = gorevler.coz(p[p.length - 1] || '');
+  const is = (p[p.length - 2] || '').replace(/^\d{4}-\d{2}-\d{2}-/, '').split('-').filter(Boolean).map(buyut).join(' ');
+  if (!g || !is) return '';
+  const yazili = gorevler.satir(prompt, 'İş').split(',')[0].trim();
+  const govde = yazili || birlestir(projeAdi('', prompt), is);
+  return '--- ' + sigdir(govde.split(/\s+/), 48) + (g.tur ? ' Tur ' + g.tur : ' G' + g.no);
 }
 
 function ad(j, prompt, m) {
@@ -561,7 +637,7 @@ function ad(j, prompt, m) {
   const gorev = isAdi(prompt);
   if (gorev && ISCI.test(prompt)) {
     const now = j.session_title || (s && s.title) || '';
-    if (now === gorev || / T0(\s|$)/.test(now) || (now && !(s && (s.gorev || s.bekle) && s.title === now))) return '';
+    if (now === gorev || / T0(\s|$)/.test(now) || (now && !(s && s.title === now))) return '';
     write(f, { at: Date.now(), title: gorev, gorev: true });
     return gorev;
   }
@@ -570,33 +646,36 @@ function ad(j, prompt, m) {
     if (s.bekle) {
       const k = m || (j.session_title && j.session_title !== s.title) ? '' : konu(prompt);
       if (!k) return '';
-      write(f, { at: Date.now(), title: '--- ' + k });
-      return '--- ' + k;
+      const yeni = '--- ' + birlestir(projeAdi(cwd, prompt), k);
+      write(f, { at: Date.now(), title: yeni });
+      return yeni;
     }
     if (s.title && !s.fixed && j.session_title && j.session_title !== s.title && Date.now() - s.at <= 3600000) {
       write(f, { ...s, fixed: true });
       return s.title;
     }
-    return kayma(f, s, j.session_title || s.title, prompt, m);
+    return kayma(f, s, j.session_title || s.title, prompt, m, cwd);
   }
   if (m || j.session_title) return '';
   const k = yonetici(cwd, j.session_id, true, '', h) ? 'T0' : konu(prompt);
-  const title = !k ? GECICI : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + k;
+  const title = !k ? GECICI : k === 'T0' ? '--- ' + proje(cwd) + ' T0' : '--- ' + birlestir(projeAdi(cwd, prompt), k);
   write(f, k ? { at: Date.now(), title } : { at: Date.now(), title, bekle: true });
   return title;
 }
 
-function kayma(f, s, now, prompt, m) {
+function kayma(f, s, now, prompt, m, cwd) {
   if (m || !now || !now.startsWith('--- ') || / T0(\s|$)/.test(now) || now === HAZIR) return '';
   const k = konu(prompt);
   if (String(prompt).trim().length < 40 || k.split(' ').length < 2) return '';
-  const ps = new Set(stems(prompt));
-  if (stems(now).some((x) => ps.has(x))) {
-    if (s.aday) write(f, { ...s, aday: '' });
+  const pr = projeAdi(cwd, prompt);
+  const prk = new Set(stems(pr));
+  const ps = stems(prompt).filter((x) => !prk.has(x));
+  if (stems(now).some((x) => ps.includes(x))) {
+    if (s.aday) write(f, { ...s, aday: '', kokler: [] });
     return '';
   }
-  if (!s.aday) { write(f, { ...s, aday: k }); return ''; }
-  const title = '--- ' + s.aday;
+  if (!s.aday || !(s.kokler || []).some((x) => ps.includes(x))) { write(f, { ...s, aday: k, kokler: ps.slice(0, 40) }); return ''; }
+  const title = '--- ' + birlestir(pr, s.aday);
   write(f, { at: Date.now(), title, fixed: true });
   return title;
 }
@@ -665,8 +744,11 @@ function handle(j) {
   const para = parazit(j);
   if (para) shown.push(banner('banner.parazit'));
   const is = isci(j.session_id, prompt);
-  if (ISCI.test(prompt)) {
-    try { require('./limit.js').startWork(/^\s*Görevin:\s*(.+?)\s*$/m.exec(prompt)[1]); } catch {}
+  let bitmis = '';
+  if (is) {
+    const dosya = gorevler.satir(prompt, 'Görevin');
+    try { bitmis = require('../scripts/is.js').tamam(dosya); } catch {}
+    if (!bitmis) try { require('./limit.js').startWork(dosya); } catch {}
   }
   const pre = is ? '' : later(j.cwd || process.cwd(), j.session_id);
   const m = mark(prompt);
@@ -695,7 +777,7 @@ function handle(j) {
   say(j.session_id, shown);
   let bekleyen = '';
   try { bekleyen = require('./bekle.js').durum(j.session_id); } catch {}
-  const all = [para, ret, koken, yeni, is ? '' : ekip(j, prompt), is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
+  const all = [para, bitmis, ret, koken, yeni, is ? '' : ekip(j, prompt), is ? '' : openLogs(j.cwd || process.cwd(), pre), pre, ahead, text, shelve(prompt, j.cwd || process.cwd()), bekleyen].filter(Boolean).join('\n\n');
   const title = m && m.key === 'dv' && text ? HAZIR : ad(j, prompt, m);
   if (!all && !title) return '';
   const out = { hookEventName: 'UserPromptSubmit' };
@@ -706,4 +788,4 @@ function handle(j) {
 
 if (require.main === module) main(handle, { log: 'mod.js' });
 
-module.exports = { hazir, ekip, devirAl, HAZIR, arastirma, issues, proje, konu, ad, isAdi, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };
+module.exports = { hazir, ekip, devirAl, HAZIR, arastirma, issues, proje, projeAdi, birlestir, konu, ad, isAdi, yonetici, kaynak, REPORT, UI_REPORT, BASE_REPORT, BASE_READY, PARAZIT, parazit, RET, lastSaid, kacak, MISS_LOG, wanted, SHELVE, ASKED, handle, busy, soru, tail, words, mark, later, expect, open, items, JOBS, PREFIX, SUFFIX, configRoot };

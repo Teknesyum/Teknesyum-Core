@@ -45,7 +45,7 @@ function runTests({ ok, sweep }) {
       lastUserInput: 'ayarlar ekraninda renk duzeni bozuk',
     });
     const ad2 = adOf('ag-s2');
-    ok('antigravity: second session gets topic title', ad2 && ad2.title === '--- Ayarlar Ekraninda Renk Duzeni', JSON.stringify(ad2));
+    ok('antigravity: second session gets topic title', ad2 && ad2.title === '--- DenemeProje Ayarlar Ekraninda Renk Duzeni', JSON.stringify(ad2));
 
     const tr = path.join(dir, 'transcript.jsonl');
     const isciPrompt = 'Kök: ' + repo + '\nGörevin: ' + path.join(repo, 'docs', 'isler', '2026-12-28-oturum-adlari', 'gorev-02-antigravity.md') + '\nDosyayı oku.';
@@ -64,7 +64,7 @@ function runTests({ ok, sweep }) {
       transcriptPath: tr,
     });
     const ad3 = adOf('ag-s3');
-    ok('antigravity: transcriptPath fallback runs worker naming rule', ad3 && ad3.title === '--- Oturum Adlari G02' && ad3.gorev === true, JSON.stringify(ad3));
+    ok('antigravity: transcriptPath fallback runs worker naming rule', ad3 && ad3.title === '--- DenemeProje Oturum Adlari G02' && ad3.gorev === true, JSON.stringify(ad3));
     ok('antigravity: worker state file is written from transcript fallback', fs.existsSync(lib.stateFile('isci-ag-s3')));
 
     host.antigravity('PreInvocation', {

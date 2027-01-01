@@ -422,3 +422,15 @@ Sahip: "kaldırabilirsin fakat ikide bir durum raporu yazmak istemiyorum bunun h
 - [x] AK1 Çubuk, yüzde ve süre tahmini kalktı: `progress.js`, statusline, bant, kapanış, bağlam satırları. Elle çizilen çubuğu geri çeviren kapı kaldı.
 - [x] AK2 Windows bildirimi kaldırıldı (0.99.1): sahip Windows bildirimlerini kapalı kullanıyor. İş bitince Claude kendisi uyanıp sohbete yazar; ara durum uygulamanın Arka Plan Görevleri bölmesinde. 0 token.
 - [x] AK3 `is.js bekle`: işçi raporlarını arka planda bekler, hepsi gelince Claude'u uyandırır; sahip "bitti" yazmaz.
+
+## AL. Adlar Projeyi Ve İşi Söyler (2027-01-01)
+
+Sahip: "ya bu isimlendirme olayı niye bu kadar bozuk logları oku düzelt". Altı açık logun tek bölümü.
+
+- [x] AL1 Konu, dosya yolu ya da adresten üretilmez; yol dosya adına iner.
+- [x] AL2 Proje adı her oturum adında: `--- <Proje> <İş>`. Çok projeli klasörde istemdeki yoldan bulunur.
+- [x] AL3 Codex'in satırları birleştirdiği önizleme adı elle konmuş sayılmaz.
+- [x] AL4 Konu kayması için art arda iki istem aynı yeni konuyu anmalı.
+- [x] AL5 Görev dosyası `turN-<iş>-<ajan>.md`, istemin ilk satırı `İş: …`; eski adlar çalışır.
+- [x] AL6 Biten görev değişmeden geri gelirse işçi "zaten tamamlandı" der.
+- [x] AL7 Dağıtımda haftalık sıra Claude'la birlikte basılır; büyük iş en düşük paya gerekçesiz gitmez.
