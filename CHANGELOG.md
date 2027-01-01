@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.100.0
+
+- Session names carry the project and the job, never a file path or address; Codex titles are applied over its flattened preview; worker tasks are named by round and job; a finished task that comes back says so; work is shared by weekly limit
+
 ## v0.99.2
 
 - Claude plays a soft sound when its turn ends, except while a background job is still running or in headless runs; mute it with events.done.muted
